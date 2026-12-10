@@ -60,34 +60,26 @@ button:disabled {opacity:.5}
 .secondary {background:#263950}
 .task {
   display:flex;align-items:center;gap:12px;
-  padding:13px;background:#0a1726;
+  padding:14px;background:#0a1726;
   border-radius:9px;margin:9px 0;
   border:1px solid var(--line);
+  cursor:pointer;
+  user-select:none;
 }
 .task input {
   width:25px;height:25px;
   accent-color:var(--green);
   flex-shrink:0;
+  cursor:pointer;
 }
-
-/* Worker checklist: red means pending, green means completed. */
-#checkTasks .task {
-  background:#922f38;
-  border-color:#b94a54;
+.task.done {
+  border-color:#155e3f;
+  background:#091e17;
 }
-#checkTasks .task span {
-  color:#ffffff;
-  text-decoration:none;
+.task.done span {
+  color:var(--green);
+  text-decoration:line-through;
 }
-#checkTasks .task.done {
-  background:#087e4d;
-  border-color:#16c878;
-}
-#checkTasks .task.done span {
-  color:#ffffff;
-  text-decoration:none;
-}
-
 .small {font-size:12px;color:var(--muted)}
 .hidden {display:none!important}
 .progress {
@@ -96,6 +88,7 @@ button:disabled {opacity:.5}
 }
 .bar {
   height:100%;width:0;background:var(--green);
+  transition:width .2s ease;
 }
 #result {
   overflow-wrap:anywhere;color:#55c9ff;
@@ -105,6 +98,36 @@ button:disabled {opacity:.5}
   font-size:12px;
   color:var(--muted);
   margin-top:12px;
+}
+.kudos {
+  margin-top:12px;
+  padding:12px 14px;
+  border-radius:10px;
+  background:#092319;
+  border:1px solid #167c50;
+  color:#7cf0b8;
+  font-size:13px;
+  line-height:1.45;
+}
+.chips {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-bottom:10px;
+}
+.chip {
+  padding:8px 12px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:bold;
+  background:#18283d;
+  color:#dcebff;
+  border:1px solid var(--line);
+}
+.chip.good {
+  background:#0b2b1e;
+  color:#86f3c0;
+  border-color:#196e49;
 }
 #workerComments {
   min-height:110px;
@@ -119,24 +142,7 @@ button:disabled {opacity:.5}
   body {background:white;color:black}
   .card {background:white;color:black;border:1px solid #aaa}
   .task {background:white;color:black;border:1px solid #ccc}
-
-  /* Preserve task status colors in printed/PDF reports. */
-  #checkTasks .task {
-    background:#922f38 !important;
-    border-color:#b94a54 !important;
-    print-color-adjust:exact;
-    -webkit-print-color-adjust:exact;
-  }
-  #checkTasks .task.done {
-    background:#087e4d !important;
-    border-color:#16c878 !important;
-    print-color-adjust:exact;
-    -webkit-print-color-adjust:exact;
-  }
-  #checkTasks .task span {
-    color:#ffffff !important;
-    text-decoration:none !important;
-  }
+  .kudos {background:#eefaf3;color:#115e38;border:1px solid #8ad4b0}
   .no-print {display:none!important}
 }
 </style>
@@ -167,38 +173,38 @@ button:disabled {opacity:.5}
     <h2>CREATE WORK ORDER</h2>
 
     <label>Store / Business name</label>
-    <input id="store" placeholder="Store #024">
+    <input id="store" placeholder="Optional">
 
     <label>Location</label>
-    <input id="location" placeholder="City, address">
+    <input id="location" placeholder="Optional">
 
-    <label>Additional information</label>
+    <label>Friendly note / work instructions</label>
     <textarea id="info"
-      placeholder="Work instructions..."></textarea>
+      placeholder="Optional..."></textarea>
 
     <label>New task</label>
     <div style="display:flex;gap:7px">
       <input id="newTask" placeholder="Enter task">
-      <button onclick="addTask()">+</button>
+      <button type="button" onclick="addTask()">+</button>
     </div>
 
     <div id="taskEditor"></div>
 
-    <button class="full green" onclick="generateLink()">
+    <button type="button" class="full green" onclick="generateLink()">
       GENERATE WORK ORDER LINK
     </button>
   </div>
 
   <div id="shareBox" class="card hidden">
     <h2>SHARE WORK ORDER</h2>
-    <p class="small">Your unique work order link:</p>
+    <p class="small">Your work order link:</p>
     <div id="result"></div>
 
-    <button class="full" onclick="copyLink()">
+    <button type="button" class="full" onclick="copyLink()">
       COPY LINK
     </button>
 
-    <button class="full green" onclick="shareWhatsApp()">
+    <button type="button" class="full green" onclick="shareWhatsApp()">
       SHARE VIA WHATSAPP
     </button>
   </div>
@@ -210,19 +216,15 @@ button:disabled {opacity:.5}
     <h2>WORKER ACCESS</h2>
 
     <label>Your name (optional)</label>
-    <input id="workerName" placeholder="Enter your name">
+    <input id="workerName" placeholder="Optional">
 
     <label>Password (optional)</label>
     <input id="workerPass" type="password"
-      placeholder="Password not required">
+      placeholder="Optional">
 
-    <button class="full green" onclick="workerLogin()">
+    <button type="button" class="full green" onclick="workerLogin()">
       OPEN WORK ORDER
     </button>
-
-    <p class="small">
-      No registration or password required.
-    </p>
   </div>
 </section>
 
@@ -254,6 +256,10 @@ button:disabled {opacity:.5}
       </div>
 
       <div id="checkTasks"></div>
+
+      <div id="kudosBanner" class="kudos hidden">
+        Great job today! Every task on this list is checked off — proud work deserves to be seen.
+      </div>
     </div>
 
     <!-- COMMENTS APPEAR IN REPORT ONLY WHEN ENTERED -->
@@ -286,28 +292,47 @@ button:disabled {opacity:.5}
     <div class="card">
       <h2>YOUR COMMENTS / ADDITIONAL INFORMATION</h2>
       <p class="small">
-        Optional: Report missing materials, problems or other observations.
+        Optional: Tap a quick note or write your own observations.
       </p>
+
+      <div class="chips">
+        <button type="button" class="chip good"
+          onclick="appendQuickNote('Went smoothly today!')">
+          + Went smoothly today!
+        </button>
+        <button type="button" class="chip good"
+          onclick="appendQuickNote('Great teamwork on site.')">
+          + Great teamwork
+        </button>
+        <button type="button" class="chip"
+          onclick="appendQuickNote('Missing material: ')">
+          + Missing material
+        </button>
+        <button type="button" class="chip"
+          onclick="appendQuickNote('Delay / waiting on site: ')">
+          + Delay / waiting
+        </button>
+      </div>
+
       <textarea
         id="workerComments"
-        placeholder="Write your comments here..."
-        oninput="updateWorkerComments()"></textarea>
+        placeholder="Optional..."
+        oninput="onWorkerInput()"></textarea>
     </div>
 
     <button id="saveReportBtn"
+      type="button"
       class="full green"
       onclick="saveWorkReport()">
       SAVE WORK REPORT
     </button>
 
-    <button class="full secondary"
+    <button type="button" class="full secondary"
       onclick="window.print()">
       PRINT / SAVE AS PDF
     </button>
 
-    <p id="shareStatus" class="status">
-      Save your completed report and share it.
-    </p>
+    <p id="shareStatus" class="status"></p>
 
   </div>
 </section>
@@ -327,9 +352,7 @@ let worker = "";
 
 // ADMIN LOGIN
 function adminLogin() {
-  if(document.getElementById("adminPass").value
-      !== ADMIN_PASSWORD) {
-    alert("Incorrect password!");
+  if(document.getElementById("adminPass").value !== ADMIN_PASSWORD) {
     return;
   }
 
@@ -354,7 +377,7 @@ function renderEditor() {
     tasks.map((t,i)=>`
       <div class="task">
         <span style="flex:1">${escapeHTML(t)}</span>
-        <button class="secondary"
+        <button type="button" class="secondary"
           onclick="removeTask(${i})">X</button>
       </div>
     `).join("");
@@ -365,22 +388,20 @@ function removeTask(i) {
   renderEditor();
 }
 
-// CREATE SHAREABLE LINK
+// CREATE SHAREABLE LINK (NO BLOCKERS)
 function generateLink() {
-  const store =
-    document.getElementById("store").value.trim();
-
-  if(!tasks.length) {
-    alert("Please add at least one task.");
-    return;
+  const pendingTask = document.getElementById("newTask").value.trim();
+  const listToSend = [...tasks];
+  if(pendingTask) {
+    listToSend.push(pendingTask);
   }
 
   workData = {
-    store,
-    location:document.getElementById("location").value.trim(),
-    info:document.getElementById("info").value.trim(),
-    tasks:tasks,
-    id:Date.now()
+    store: document.getElementById("store").value.trim(),
+    location: document.getElementById("location").value.trim(),
+    info: document.getElementById("info").value.trim(),
+    tasks: listToSend,
+    id: Date.now()
   };
 
   const encoded = btoa(unescape(
@@ -392,37 +413,65 @@ function generateLink() {
   url.hash = "";
   url.searchParams.set("work",encoded);
 
-  document.getElementById("result").textContent =
-    url.href;
-
+  document.getElementById("result").textContent = url.href;
   show("shareBox",true);
 }
 
 function copyLink() {
-  navigator.clipboard.writeText(
-    document.getElementById("result").textContent
-  ).then(()=>alert("Link copied!"))
-   .catch(()=>alert("Please copy the link manually."));
+  const text = document.getElementById("result").textContent;
+  if(!text) return;
+  if(navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).catch(()=>{});
+  }
 }
 
 function shareWhatsApp() {
-  const link =
-    document.getElementById("result").textContent;
+  const link = document.getElementById("result").textContent;
+  if(!link) return;
 
   window.open(
     "https://wa.me/?text="+encodeURIComponent(
-      "Please complete this work order:\n"+link
+      "Work order:\n"+link
     ),"_blank"
   );
 }
 
+// LOCAL PROGRESS STORAGE (SILENT ACCIDENT PROTECTION)
+function storageKey() {
+  return "elmar_work_progress_" + (workData?.id || "default");
+}
+
+function saveLocalProgress() {
+  if(!workData) return;
+
+  const boxes = [...document.querySelectorAll("#checkTasks input")];
+  const payload = {
+    workerName: document.getElementById("workerName").value,
+    checked: boxes.map(b => b.checked),
+    comments: document.getElementById("workerComments").value
+  };
+
+  try {
+    localStorage.setItem(storageKey(), JSON.stringify(payload));
+  } catch(e) {}
+}
+
+function loadLocalProgress() {
+  if(!workData) return null;
+
+  try {
+    const raw = localStorage.getItem(storageKey());
+    return raw ? JSON.parse(raw) : null;
+  } catch(e) {
+    return null;
+  }
+}
+
 // WORKER LOGIN
 function workerLogin() {
-  const name =
-    document.getElementById("workerName").value.trim();
-
+  const name = document.getElementById("workerName").value.trim();
   worker = name || "WORKER";
-
+  saveLocalProgress();
   showChecklist();
 }
 
@@ -431,67 +480,71 @@ function showChecklist() {
   show("worker",false);
   show("checklist",true);
 
-  document.getElementById("workStore").textContent =
-    workData.store || "";
+  const saved = loadLocalProgress();
+  const taskList = Array.isArray(workData.tasks) ? workData.tasks : [];
 
+  document.getElementById("workStore").textContent = workData.store || "";
   document.getElementById("workLocation").textContent =
-    workData.location
-      ? "LOCATION: "+workData.location
-      : "";
+    workData.location ? "LOCATION: "+workData.location : "";
+  document.getElementById("workInfo").textContent = workData.info || "";
+  document.getElementById("workDate").textContent = new Date().toLocaleString();
+  document.getElementById("workerDisplay").textContent = "WORKER: "+worker;
+  document.getElementById("finishDate").textContent = new Date().toLocaleString();
 
-  document.getElementById("workInfo").textContent =
-    workData.info || "";
+  const container = document.getElementById("checkTasks");
 
-  document.getElementById("workDate").textContent =
-    new Date().toLocaleString();
-
-  document.getElementById("workerDisplay").textContent =
-    "WORKER: "+worker;
-
-  document.getElementById("finishDate").textContent =
-    new Date().toLocaleString();
-
-  document.getElementById("workerComments").value = "";
-  updateWorkerComments();
-
-  const container =
-    document.getElementById("checkTasks");
-
-  container.innerHTML =
-    workData.tasks.map((t,i)=>`
-      <label class="task" id="task${i}">
-        <input type="checkbox"
-          onchange="updateProgress()">
+  container.innerHTML = taskList.map((t,i)=>{
+    const isChecked = Array.isArray(saved?.checked) ? Boolean(saved.checked[i]) : false;
+    return `
+      <label class="task ${isChecked ? "done" : ""}" id="task${i}">
+        <input type="checkbox" ${isChecked ? "checked" : ""}
+          onchange="onTaskToggle()">
         <span>${escapeHTML(t)}</span>
       </label>
-    `).join("");
+    `;
+  }).join("");
 
+  document.getElementById("workerComments").value =
+    typeof saved?.comments === "string" ? saved.comments : "";
+
+  updateWorkerComments();
   updateProgress();
+}
+
+function onTaskToggle() {
+  updateProgress();
+  saveLocalProgress();
+}
+
+function onWorkerInput() {
+  updateWorkerComments();
+  saveLocalProgress();
+}
+
+function appendQuickNote(snippet) {
+  const area = document.getElementById("workerComments");
+  const current = area.value;
+  const needsSpace = current && !/\s$/.test(current);
+  area.value = current + (needsSpace ? "\n" : "") + snippet;
+  area.focus();
+  onWorkerInput();
 }
 
 // UPDATE WORKER COMMENTS
 function updateWorkerComments() {
-  const comments =
-    document.getElementById("workerComments").value.trim();
+  const comments = document.getElementById("workerComments").value.trim();
+  const reportCard = document.getElementById("workerCommentsReport");
 
-  const reportCard =
-    document.getElementById("workerCommentsReport");
-
-  document.getElementById("reportComments").textContent =
-    comments;
-
+  document.getElementById("reportComments").textContent = comments;
   reportCard.classList.toggle("hidden",!comments);
 }
 
 // CHECKBOX PROGRESS
 function updateProgress() {
-  const boxes =
-    document.querySelectorAll("#checkTasks input");
-
-  const done =
-    [...boxes].filter(x=>x.checked).length;
-
+  const boxes = document.querySelectorAll("#checkTasks input");
+  const done = [...boxes].filter(x=>x.checked).length;
   const total = boxes.length;
+  const allDone = total > 0 && done === total;
 
   document.getElementById("counter").textContent =
     `COMPLETED: ${done} / ${total}`;
@@ -504,58 +557,46 @@ function updateProgress() {
       .classList.toggle("done",box.checked);
   });
 
+  document.getElementById("kudosBanner")
+    .classList.toggle("hidden",!allDone);
+
   document.getElementById("completionStatus").textContent =
-    done === total
-      ? "ALL TASKS COMPLETED"
-      : "WORK IN PROGRESS";
+    allDone ? "ALL TASKS COMPLETED" : "WORK IN PROGRESS";
+}
+
+// RENDER REPORT IMAGE BLOB
+async function renderReportBlob() {
+  updateWorkerComments();
+  document.getElementById("finishDate").textContent = new Date().toLocaleString();
+
+  const element = document.getElementById("reportArea");
+  const canvas = await html2canvas(element,{
+    scale:2,
+    backgroundColor:"#080e19",
+    useCORS:true,
+    logging:false
+  });
+
+  return new Promise(resolve => {
+    canvas.toBlob(resolve,"image/jpeg",0.95);
+  });
 }
 
 // CREATE JPG AND SHARE
 async function saveWorkReport() {
-  const button =
-    document.getElementById("saveReportBtn");
+  if(typeof html2canvas === "undefined") return;
 
-  const status =
-    document.getElementById("shareStatus");
-
-  if(typeof html2canvas === "undefined") {
-    status.textContent =
-      "Image library unavailable. Please check your internet connection.";
-    return;
-  }
+  const button = document.getElementById("saveReportBtn");
+  const status = document.getElementById("shareStatus");
 
   button.disabled = true;
-  button.textContent = "CREATING REPORT...";
 
   try {
-    // Update comments and report timestamp.
-    updateWorkerComments();
+    const blob = await renderReportBlob();
+    if(!blob) return;
 
-    document.getElementById("finishDate").textContent =
-      new Date().toLocaleString();
-
-    // Capture report as image.
-    const element =
-      document.getElementById("reportArea");
-
-    const canvas = await html2canvas(element,{
-      scale:2,
-      backgroundColor:"#080e19",
-      useCORS:true,
-      logging:false
-    });
-
-    const blob = await new Promise(resolve =>
-      canvas.toBlob(resolve,"image/jpeg",0.95)
-    );
-
-    if(!blob) {
-      throw new Error("Image creation failed.");
-    }
-
-    const safeName =
-      (workData.store || "Work_Order")
-        .replace(/[^a-z0-9_-]/gi,"_");
+    const safeName = (workData.store || "Work_Order")
+      .replace(/[^a-z0-9_-]/gi,"_");
 
     const file = new File(
       [blob],
@@ -563,76 +604,27 @@ async function saveWorkReport() {
       {type:"image/jpeg"}
     );
 
-    // Use native sharing when supported.
     if(navigator.share &&
        navigator.canShare &&
        navigator.canShare({files:[file]})) {
 
-      status.textContent =
-        "Opening your phone's sharing menu...";
-
+      status.textContent = "Opening share menu...";
       await navigator.share({
         title:"Elmar Work Report",
-        text:
-          "Work report - "+(workData.store || "Work Order")+
-          " | Worker: "+worker,
+        text: "Work report - "+(workData.store || "Work Order")+" | Worker: "+worker,
         files:[file]
       });
-
-      status.textContent =
-        "Sharing completed or closed.";
+      status.textContent = "";
 
     } else {
-      // Download JPG as fallback.
       downloadImage(blob,file.name);
-
-      status.textContent =
-        "JPG downloaded. Please share it via WhatsApp.";
+      status.textContent = "";
     }
 
   } catch(error) {
-
-    if(error.name === "AbortError") {
-      status.textContent =
-        "Sharing cancelled. You can try again.";
-    } else {
-      console.error(error);
-
-      status.textContent =
-        "Sharing unavailable. Trying JPG download...";
-
-      try {
-        const element =
-          document.getElementById("reportArea");
-
-        const canvas = await html2canvas(element,{
-          scale:2,
-          backgroundColor:"#080e19"
-        });
-
-        const blob = await new Promise(resolve =>
-          canvas.toBlob(resolve,"image/jpeg",0.95)
-        );
-
-        if(!blob) throw new Error("Image creation failed.");
-
-        const name =
-          "Elmar_Report_"+(workData.id || Date.now())+".jpg";
-
-        downloadImage(blob,name);
-
-        status.textContent =
-          "JPG downloaded. Share it manually.";
-
-      } catch(fallbackError) {
-        status.textContent =
-          "Report creation failed. Please try again.";
-      }
-    }
-
+    status.textContent = "";
   } finally {
     button.disabled = false;
-    button.textContent = "SAVE WORK REPORT";
   }
 }
 
@@ -653,41 +645,33 @@ function downloadImage(blob,filename) {
 
 // LOAD SHARED WORK ORDER
 function loadWorkOrder() {
-  const encoded =
-    new URLSearchParams(location.search).get("work");
-
+  const encoded = new URLSearchParams(location.search).get("work");
   if(!encoded) return;
 
   try {
-    workData = JSON.parse(decodeURIComponent(
-      escape(atob(encoded))
-    ));
+    workData = JSON.parse(decodeURIComponent(escape(atob(encoded))));
+    if(!workData || typeof workData !== "object") return;
 
-    if(!workData ||
-       !Array.isArray(workData.tasks) ||
-       workData.tasks.length === 0) {
-      throw new Error("Invalid work order");
-    }
-
-    // Older and new work orders are both supported.
     workData.store = workData.store || "";
     workData.location = workData.location || "";
     workData.info = workData.info || "";
+    workData.tasks = Array.isArray(workData.tasks) ? workData.tasks : [];
+
+    const saved = loadLocalProgress();
+    if(saved?.workerName) {
+      document.getElementById("workerName").value = saved.workerName;
+    }
 
     show("login",false);
     show("admin",false);
     show("worker",true);
 
-  } catch(e) {
-    alert("Invalid work order link.");
-  }
+  } catch(e) {}
 }
 
 // GENERAL HELPERS
 function show(id,visible) {
-  document.getElementById(id).classList.toggle(
-    "hidden",!visible
-  );
+  document.getElementById(id).classList.toggle("hidden",!visible);
 }
 
 function escapeHTML(value) {
