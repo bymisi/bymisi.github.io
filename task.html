@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MiSi Task Manager</title>
+<title>Elmar Task Manager</title>
 <style>
 :root {
   --bg:#080e19;
@@ -90,7 +90,7 @@ button:active {opacity:.75}
 <body>
 <main>
 <header>
-  <h1>MiSi TASK MANAGER</h1>
+  <h1>ELMAR TASK MANAGER</h1>
   <p>WORK ORDER & CHECKLIST SYSTEM</p>
 </header>
 
@@ -149,15 +149,15 @@ button:active {opacity:.75}
 <section id="worker" class="hidden">
   <div class="card">
     <h2>WORKER ACCESS</h2>
-    <label>Your name</label>
-    <input id="workerName" placeholder="Daniel">
-    <label>Password (same as your name)</label>
+    <label>Your name (optional)</label>
+    <input id="workerName" placeholder="Enter your name">
+    <label>Password (optional)</label>
     <input id="workerPass" type="password"
-           placeholder="Daniel">
+           placeholder="Password not required">
     <button class="full green" onclick="workerLogin()">
       OPEN WORK ORDER
     </button>
-    <p class="small">No registration required.</p>
+    <p class="small">No registration or password required.</p>
   </div>
 </section>
 
@@ -285,15 +285,11 @@ function shareWhatsApp() {
 // WORKER LOGIN
 function workerLogin() {
   const name = document.getElementById("workerName").value.trim();
-  const pass = document.getElementById("workerPass").value;
 
-  if(!name || name !== pass) {
-    alert("Your password must be identical to your name.");
-    return;
-  }
+  // Empty name automatically becomes WORKER.
+  // Password is optional and is not checked.
+  worker = name || "WORKER";
 
-  worker = name;
-  show("worker",false);
   showChecklist();
 }
 
