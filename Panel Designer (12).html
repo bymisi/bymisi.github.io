@@ -1,0 +1,2535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Panel Designer</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-light: #334155;
+    --border: #475569;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-dark: #0284c7;
+    --danger: #ef4444;
+    --success: #22c55e;
+    --warning: #f59e0b;
+    --rail-bg: #cbd5e1;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    padding-bottom: 110px;
+  }
+
+  header {
+    background: var(--card);
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+
+  header h1 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  button {
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 14px;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.05s ease, opacity 0.15s ease;
+  }
+
+  button:active {
+    transform: scale(0.97);
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #0f172a;
+  }
+
+  .btn-secondary {
+    background: var(--card-light);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-danger {
+    background: var(--danger);
+    color: #fff;
+  }
+
+  .btn-success {
+    background: var(--success);
+    color: #052e16;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 12px;
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+
+  .panel-title {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin: 0 0 10px 0;
+    font-weight: 700;
+  }
+
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .chip {
+    flex: 1 1 auto;
+    min-width: 48px;
+    padding: 11px 8px;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .chip.active {
+    background: var(--accent);
+    color: #0f172a;
+    border-color: var(--accent);
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .form-group.full {
+    grid-column: 1 / -1;
+  }
+
+  label {
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  input, select {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 1rem;
+    width: 100%;
+  }
+
+  input:focus, select:focus {
+    outline: 2px solid var(--accent);
+    border-color: transparent;
+  }
+
+  .custom-width-row {
+    display: none;
+    grid-column: 1 / -1;
+    background: var(--bg);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    padding: 10px;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .custom-width-row.visible {
+    display: flex;
+  }
+
+  .custom-width-row input {
+    max-width: 110px;
+    padding: 8px 10px;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .mm-box {
+    display: none;
+    background: rgba(56, 189, 248, 0.08);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 12px;
+  }
+
+  .mm-box.visible {
+    display: block;
+  }
+
+  .mm-box-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .mm-box-row input {
+    max-width: 120px;
+    padding: 9px 10px;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .mm-hint {
+    font-size: 0.78rem;
+    color: var(--accent);
+    margin-top: 6px;
+    font-weight: 600;
+  }
+
+  /* DIN Rail Section */
+  .rail-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 14px;
+  }
+
+  .rail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 8px;
+  }
+
+  .rail-title {
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  .rail-header-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .rail-badge {
+    font-size: 0.78rem;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .rail-badge.over {
+    background: rgba(239, 68, 68, 0.2);
+    color: #fca5a5;
+  }
+
+  .btn-rail-del {
+    background: rgba(239, 68, 68, 0.15);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    padding: 4px 8px;
+    font-size: 0.78rem;
+    border-radius: 6px;
+  }
+
+  .din-rail-wrapper {
+    background: #0b1120;
+    border: 2px solid #334155;
+    border-radius: 10px;
+    padding: 10px 6px;
+    position: relative;
+    overflow-x: auto;
+  }
+
+  .din-rail-metal {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 18px;
+    transform: translateY(-50%);
+    background: linear-gradient(180deg, #94a3b8 0%, #e2e8f0 50%, #64748b 100%);
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .din-slots {
+    display: flex;
+    gap: 3px;
+    position: relative;
+    z-index: 2;
+    min-height: 124px;
+    align-items: stretch;
+  }
+
+  .module-item {
+    background: #f8fafc;
+    color: #0f172a;
+    border-radius: 6px;
+    border: 2px solid #94a3b8;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 6px 4px;
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.4);
+    flex-shrink: 0;
+  }
+
+  .module-item.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.5);
+    transform: translateY(-2px);
+  }
+
+  .module-item.type-rcd {
+    background: #fef3c7;
+    border-color: #d97706;
+  }
+
+  .module-item.type-main {
+    background: #fee2e2;
+    border-color: #dc2626;
+  }
+
+  .module-item.type-spd {
+    background: #dcfce7;
+    border-color: #16a34a;
+  }
+
+  .module-item.type-dist {
+    background: #dbeafe;
+    border-color: #2563eb;
+  }
+
+  .module-item.type-terminals {
+    background: #f3e8ff;
+    border-color: #7c3aed;
+  }
+
+  .module-item.type-blank {
+    background: #334155;
+    color: #94a3b8;
+    border-style: dashed;
+    border-color: #64748b;
+  }
+
+  .mod-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.68rem;
+    font-weight: 800;
+    border-bottom: 1px solid rgba(0,0,0,0.12);
+    padding-bottom: 2px;
+    gap: 2px;
+  }
+
+  .mod-switch {
+    height: 14px;
+    background: #1e293b;
+    border-radius: 3px;
+    margin: 4px 2px;
+    position: relative;
+  }
+
+  .mod-switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 20%;
+    right: 20%;
+    height: 4px;
+    background: #ef4444;
+    border-radius: 2px;
+  }
+
+  /* Block representation for Distribution & Terminal Blocks (no toggle switch) */
+  .type-blank .mod-switch,
+  .type-dist .mod-switch,
+  .type-terminals .mod-switch {
+    display: none;
+  }
+
+  .mod-block-visual {
+    display: none;
+    margin: 4px 2px;
+    padding: 3px 4px;
+    border-radius: 4px;
+    font-size: 0.64rem;
+    font-weight: 800;
+    text-align: center;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  .type-dist .mod-block-visual {
+    display: block;
+    background: rgba(37, 99, 235, 0.14);
+    color: #1e40af;
+    border: 1px dashed #2563eb;
+  }
+
+  .type-terminals .mod-block-visual {
+    display: block;
+    background: rgba(124, 58, 237, 0.14);
+    color: #5b21b6;
+    border: 1px dashed #7c3aed;
+  }
+
+  /* Terminal strip: thin dividers showing individual terminals along the measured length */
+  .terminal-strip {
+    height: 14px;
+    margin: 2px 2px 0;
+    border: 1px solid #7c3aed;
+    border-radius: 3px;
+    background-color: rgba(255, 255, 255, 0.7);
+    background-image: linear-gradient(to right, #7c3aed 0, #7c3aed 1px, transparent 1px);
+  }
+
+  .terminal-pitch {
+    font-size: 0.6rem;
+    font-weight: 700;
+    text-align: center;
+    color: #5b21b6;
+    margin-bottom: 2px;
+  }
+
+  /* Terminal legend tables (what each hole of each terminal is for) */
+  .term-block { margin-bottom: 14px; }
+  .term-title { font-size: 0.85rem; margin-bottom: 4px; }
+  .term-empty { font-size: 0.8rem; color: var(--muted); }
+  .mini-term { margin-top: 10px; border-top: 1px solid #cbd5e1; padding-top: 6px; color: #1e293b; font-size: 0.62rem; }
+  .mini-term .term-title { font-size: 0.66rem; }
+  .mini-term .term-empty { color: #64748b; font-size: 0.6rem; }
+  .mini-term table { font-size: 0.62rem; }
+  .mini-term th, .mini-term td { color: #1e293b; border-bottom: 1px solid #cbd5e1; padding: 2px 4px; }
+  .full-sheet .mini-term, .full-sheet .mini-term table, .full-sheet .mini-term .term-title { font-size: 0.8rem; }
+
+  .mod-label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.15;
+    word-break: break-word;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+  }
+
+  .mod-rating {
+    font-size: 0.65rem;
+    text-align: center;
+    font-weight: 700;
+    color: #475569;
+    margin-top: 2px;
+  }
+
+  /* Miniature Print Preview (A4 Sheet look) */
+  .mini-preview-sheet {
+    background: #ffffff;
+    color: #0f172a;
+    border-radius: 8px;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    font-size: 0.75rem;
+  }
+
+  .mini-sheet-head {
+    border-bottom: 1.5px solid #0f172a;
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .mini-sheet-title {
+    font-weight: 800;
+    font-size: 0.85rem;
+    color: #0f172a;
+  }
+
+  .mini-sheet-meta {
+    font-size: 0.65rem;
+    color: #475569;
+  }
+
+  .mini-rail-block {
+    margin-bottom: 8px;
+  }
+
+  .mini-rail-label {
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: #334155;
+    margin-bottom: 3px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .mini-rail-bar {
+    display: flex;
+    width: 100%;
+    height: 36px;
+    background: #e2e8f0;
+    border: 1px solid #94a3b8;
+    border-radius: 4px;
+    padding: 2px;
+    gap: 1.5px;
+    overflow: hidden;
+  }
+
+  .mini-mod {
+    height: 100%;
+    background: #ffffff;
+    border: 1px solid #334155;
+    border-radius: 2px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    padding: 1px;
+    text-align: center;
+  }
+
+  .mini-mod.type-rcd { background: #fef3c7; border-color: #b45309; }
+  .mini-mod.type-main { background: #fee2e2; border-color: #b91c1c; }
+  .mini-mod.type-spd { background: #dcfce7; border-color: #15803d; }
+  .mini-mod.type-dist { background: #dbeafe; border-color: #1d4ed8; }
+  .mini-mod.type-terminals { background: #f3e8ff; border-color: #6d28d9; }
+  .mini-mod.type-blank { background: #cbd5e1; border-style: dashed; border-color: #64748b; }
+
+  .mini-mod-code {
+    font-size: 0.56rem;
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .mini-mod-sub {
+    font-size: 0.48rem;
+    color: #334155;
+    line-height: 1.05;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .mini-legend {
+    margin-top: 10px;
+    border-top: 1px solid #cbd5e1;
+    padding-top: 6px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px 10px;
+    font-size: 0.62rem;
+    color: #1e293b;
+  }
+
+  .mini-legend-row {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Bottom Sticky Touch Action Bar for Selected Module */
+  .touch-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #0f172a;
+    border-top: 2px solid var(--accent);
+    padding: 10px 12px;
+    z-index: 50;
+    display: none;
+    box-shadow: 0 -6px 20px rgba(0,0,0,0.6);
+  }
+
+  .touch-bar.visible {
+    display: block;
+  }
+
+  .touch-bar-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 0.85rem;
+  }
+
+  .touch-bar-actions {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+
+  .touch-bar-actions button {
+    padding: 12px 4px;
+    font-size: 0.82rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  /* Legend Table */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+
+  th, td {
+    border-bottom: 1px solid var(--border);
+    padding: 8px 6px;
+    text-align: left;
+  }
+
+  th {
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 100;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    width: 100%;
+    max-width: 420px;
+  }
+
+  /* Print Styles */
+  @media print {
+    body {
+      background: #fff !important;
+      color: #000 !important;
+      padding: 0 !important;
+    }
+    header, .no-print, .touch-bar, .modal-backdrop, .btn-rail-del {
+      display: none !important;
+    }
+    .container {
+      max-width: 100%;
+      padding: 0;
+    }
+    .rail-card, .panel {
+      background: #fff !important;
+      border: 1px solid #999 !important;
+      color: #000 !important;
+      break-inside: avoid;
+    }
+    .din-rail-wrapper {
+      background: #f1f5f9 !important;
+      border: 1px solid #64748b !important;
+      overflow: visible !important;
+    }
+    .module-item {
+      box-shadow: none !important;
+      border: 1.5px solid #000 !important;
+    }
+    th, td {
+      border-bottom: 1px solid #ccc !important;
+      color: #000 !important;
+    }
+    .print-header {
+      display: block !important;
+      margin-bottom: 16px;
+      border-bottom: 2px solid #000;
+      padding-bottom: 8px;
+    }
+  }
+
+  .print-header {
+    display: none;
+  }
+
+  .touch-bar-actions{grid-template-columns:repeat(6,1fr)}
+  .touch-bar-actions button{font-size:.74rem}
+  .modal{max-height:92vh;overflow:auto}
+  .rail-title{cursor:pointer}
+  .mini-mod,.mini-legend-row{cursor:pointer}
+  #previewOverlay{position:fixed;inset:0;z-index:60;background:#475569;overflow:auto;display:none;padding:10px}
+  #previewOverlay.open{display:block}
+  .pv-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  .pv-bar select{width:auto}
+  .pv-bar .hint{color:#e2e8f0;font-size:.8rem;flex:1 1 100%}
+  .full-sheet{max-width:1100px;margin:0 auto;font-size:.95rem;padding:18px}
+  .full-sheet .mini-sheet-title{font-size:1.2rem}
+  .full-sheet .mini-sheet-meta{font-size:.8rem}
+  .full-sheet .mini-rail-label{font-size:.85rem}
+  .full-sheet .mini-rail-bar{height:84px}
+  .full-sheet .mini-mod-code{font-size:.95rem}
+  .full-sheet .mini-mod-sub{font-size:.75rem}
+  .mini-rail-block{container-type:inline-size;cursor:pointer}
+  @media print{.rail-edit-ico{display:none}}
+  .module-item{-webkit-touch-callout:none}
+  .gap-spacer{flex:none;align-self:stretch;border:2px dashed rgba(34,197,94,.45);background:rgba(34,197,94,.08);border-radius:6px}
+  .mini-gap{flex:none;height:100%;background:repeating-linear-gradient(45deg,#bbf7d0,#bbf7d0 6px,#dcfce7 6px,#dcfce7 12px);border:1px dashed #15803d;border-radius:2px;opacity:.8}
+  .mini-mod{padding:0}
+  .mini-mod-code,.mini-mod-sub{display:block;max-width:100%;text-align:center;text-overflow:clip}
+  .full-sheet .mini-legend{font-size:.8rem}
+  .full-sheet .mini-legend-row{white-space:normal}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .module-item.narrow .mod-top{flex-direction:column;align-items:center;gap:0;font-size:.74rem;line-height:1.15}
+  .module-item.narrow .mod-label{writing-mode:vertical-rl;transform:rotate(180deg);flex:1 1 auto;min-height:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:2px 0;font-size:.8rem;text-align:left}
+  @media print{
+    body.pv-open>*:not(#previewOverlay){display:none!important}
+    #previewOverlay{position:static;background:#fff;padding:0;overflow:visible;display:block}
+    .pv-bar{display:none!important}
+    .full-sheet{box-shadow:none;border:none;max-width:none;padding:0}
+  }
+
+  /* Print: scale the whole sheet to fit on one page (factor is set by fitSheetForPrint) */
+  @media print {
+    .full-sheet { zoom: var(--print-zoom, 1); }
+    .mini-legend-row, .term-block, .mini-rail-block { break-inside: avoid; }
+  }
+
+  /* Cover view: items hidden under the white cover strip are plain white blocks */
+  .mini-mod.covered { background: #fff !important; background-image: none !important; border-color: #cbd5e1 !important; }
+
+  /* Wiring guide mode: only the terminal (clamp) legends, for the installer */
+  .wiring-sheet .term-title { font-size: 1rem; margin-top: 6px; }
+  .wiring-sheet table { font-size: 0.9rem; }
+  .wiring-sheet th, .wiring-sheet td { color: #1e293b; border-bottom: 1px solid #cbd5e1; padding: 3px 6px; }
+  @media print { .wiring-sheet tr { break-inside: avoid; } }
+
+  .free-block{flex:none;align-self:stretch;min-height:120px;margin-left:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:2px dashed #22c55e;background:rgba(34,197,94,.15);color:#86efac;border-radius:6px;font-size:.85rem;text-align:center;overflow:hidden}
+  .free-block b{font-size:1rem;letter-spacing:.05em}
+  .mini-free{flex:none;display:flex;align-items:center;justify-content:center;height:100%;background:repeating-linear-gradient(45deg,#bbf7d0,#bbf7d0 6px,#dcfce7 6px,#dcfce7 12px);border:1.5px dashed #15803d;color:#14532d;font-weight:800;font-size:.6rem;border-radius:2px;white-space:nowrap;overflow:hidden}
+  .full-sheet .mini-free{font-size:.9rem}
+</style>
+</head>
+<body>
+
+<header class="no-print">
+  <h1>⚡ Panel Designer</h1>
+  <div class="header-actions">
+    <button class="btn-secondary" onclick="addRail()">+ Rail</button>
+    <button class="btn-primary" onclick="openPreview()">🖨️ Preview / Print</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="print-header">
+    <h2 style="margin:0;" id="printTitle">Distribution Board Layout</h2>
+    <p style="margin:4px 0 0 0; font-size:0.9rem;" id="printMeta"></p>
+  </div>
+
+  <!-- Board Settings & Number of DIN Rails -->
+  <div class="panel no-print">
+    <p class="panel-title">Board Settings</p>
+    <div class="form-grid" style="margin-bottom:10px;">
+      <div class="form-group">
+        <label>Board Name</label>
+        <input type="text" id="boardName" value="New cabinet (starter template)" oninput="updateHeader(); renderMiniPreview();">
+      </div>
+      <div class="form-group">
+        <label>Rail Width (modules / row)</label>
+        <select id="railCapacitySelect" onchange="handleCapacitySelect()">
+          <option value="2">2 modules / rail (36 mm)</option>
+          <option value="4">4 modules / rail (72 mm)</option>
+          <option value="6">6 modules / rail (108 mm)</option>
+          <option value="8">8 modules / rail (144 mm)</option>
+          <option value="12">12 modules / rail (216 mm)</option>
+          <option value="18" selected>18 modules / rail (324 mm)</option>
+          <option value="24">24 modules / rail (432 mm)</option>
+          <option value="36">36 modules / rail (648 mm)</option>
+          <option value="custom">Custom width...</option>
+        </select>
+      </div>
+      <div class="custom-width-row" id="customWidthRow">
+        <label for="customCapacityInput" style="flex:1; color:var(--text);">Custom modules per rail (1–72 TE):</label>
+        <input type="number" id="customCapacityInput" min="1" max="72" value="14" oninput="handleCustomCapacityInput()">
+      </div>
+    </div>
+
+    <label>Number of DIN Rails (1–10 rails in one tap)</label>
+    <div class="chip-row" id="railCountChips" style="margin-bottom:0;">
+      <button type="button" class="chip" data-val="1" onclick="setRailCount(1)">1</button>
+      <button type="button" class="chip active" data-val="2" onclick="setRailCount(2)">2</button>
+      <button type="button" class="chip" data-val="3" onclick="setRailCount(3)">3</button>
+      <button type="button" class="chip" data-val="4" onclick="setRailCount(4)">4</button>
+      <button type="button" class="chip" data-val="5" onclick="setRailCount(5)">5</button>
+      <button type="button" class="chip" data-val="6" onclick="setRailCount(6)">6</button>
+      <button type="button" class="chip" data-val="7" onclick="setRailCount(7)">7</button>
+      <button type="button" class="chip" data-val="8" onclick="setRailCount(8)">8</button>
+      <button type="button" class="chip" data-val="9" onclick="setRailCount(9)">9</button>
+      <button type="button" class="chip" data-val="10" onclick="setRailCount(10)">10</button>
+    </div>
+  </div>
+
+  <!-- Quick Add Panel -->
+  <div class="panel no-print">
+    <p class="panel-title" id="quickAddTitle" style="scroll-margin-top:70px">Quick Add Modules / Physical Blocks</p>
+
+    <label>Width Mode (Standard TE or Exact Tape Measure in mm)</label>
+    <div class="chip-row" id="widthChips">
+      <button type="button" class="chip active" data-val="1" onclick="selectWidthChip('1', this)">1 TE</button>
+      <button type="button" class="chip" data-val="2" onclick="selectWidthChip('2', this)">2 TE</button>
+      <button type="button" class="chip" data-val="3" onclick="selectWidthChip('3', this)">3 TE</button>
+      <button type="button" class="chip" data-val="4" onclick="selectWidthChip('4', this)">4 TE</button>
+      <button type="button" class="chip" data-val="mm" onclick="selectWidthChip('mm', this)">📏 Exact mm</button>
+    </div>
+
+    <div class="mm-box" id="mmInputBox">
+      <div class="mm-box-row">
+        <label for="exactMmInput" style="flex:1; color:var(--text);">Measured width in millimeters (e.g. 135 mm = 13.5 cm):</label>
+        <input type="number" id="exactMmInput" min="5" max="1500" step="1" value="135" oninput="updateMmHint()">
+      </div>
+      <div class="mm-hint" id="mmHintText">135 mm = 13.5 cm (≈ 7.50 TE)</div>
+    </div>
+
+    <label>Quantity at Once</label>
+    <div class="chip-row" id="countChips">
+      <button type="button" class="chip active" data-val="1" onclick="selectChip('countChips', this)">1 pc</button>
+      <button type="button" class="chip" data-val="3" onclick="selectChip('countChips', this)">3 pcs</button>
+      <button type="button" class="chip" data-val="4" onclick="selectChip('countChips', this)">4 pcs</button>
+      <button type="button" class="chip" data-val="6" onclick="selectChip('countChips', this)">6 pcs</button>
+      <button type="button" class="chip" data-val="12" onclick="selectChip('countChips', this)">12 pcs</button>
+    </div>
+
+    <label>Quick Rating / Curve</label>
+    <div class="chip-row" id="ratingChips">
+      <button type="button" class="chip active" data-val="B16" onclick="setRating('B16', this)">B16</button>
+      <button type="button" class="chip" data-val="B10" onclick="setRating('B10', this)">B10</button>
+      <button type="button" class="chip" data-val="C16" onclick="setRating('C16', this)">C16</button>
+      <button type="button" class="chip" data-val="C20" onclick="setRating('C20', this)">C20</button>
+      <button type="button" class="chip" data-val="40A 30mA" onclick="setRating('40A 30mA', this)">40A 30mA</button>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Target DIN Rail</label>
+        <select id="targetRail"></select>
+      </div>
+      <div class="form-group">
+        <label>Type / Color</label>
+        <select id="modType" onchange="handleModTypePreset()">
+          <option value="mcb">MCB / Breaker (White)</option>
+          <option value="rcd">RCD / RCBO (Yellow)</option>
+          <option value="main">Main Switch (Red)</option>
+          <option value="spd">Surge Protector / SPD (Green)</option>
+          <option value="dist">Distribution Block (Blue)</option>
+          <option value="terminals">Cable Connections / Terminals (Purple)</option>
+          <option value="blank">Blank Module / Cover</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Starting ID (e.g. F1, DB1, X1)</label>
+        <input type="text" id="modCode" placeholder="e.g. F1" value="F1">
+      </div>
+      <div class="form-group">
+        <label>Rating / Spec (optional)</label>
+        <input type="text" id="modRating" value="B16" placeholder="e.g. B16 or 125A">
+      </div>
+      <div class="form-group">
+        <label>Terminal count (optional, terminal rows only)</label>
+        <input type="number" id="modPoles" min="0" max="200" step="1" placeholder="e.g. 50">
+      </div>
+      <div class="form-group full">
+        <label><input type="checkbox" id="modAutoFill" style="width:auto"> Fill the free space on the rail automatically (terminals only)</label>
+      </div>
+      <div class="form-group full">
+        <label>Circuit / Block Label</label>
+        <input type="text" id="modLabel" placeholder="e.g. Kitchen Sockets, Distribution, Cable Connections">
+      </div>
+    </div>
+
+    <button type="button" class="btn-success" style="width:100%; padding:14px; font-size:1rem;" onclick="addModules()">
+      ➕ Add to DIN Rail
+    </button>
+    <button type="button" class="btn-danger" style="width:100%; padding:12px; font-size:0.95rem; margin-top:8px;" onclick="askClearAll()">
+      🗑 Clear all items (blank slate)
+    </button>
+  </div>
+
+  <div class="panel" id="freeSummary"></div>
+
+  <div class="no-print" style="color:var(--muted);font-size:.8rem;margin:0 2px 8px">Tip: press and hold an item for a moment, then drag it along the rail (or onto another rail).</div>
+  <!-- DIN Rails Container -->
+  <div id="railsContainer"></div>
+
+  <!-- Circuit Schedule / Legend -->
+  <div class="panel">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <p class="panel-title" style="margin:0;">Circuit & Block Schedule</p>
+      <span class="no-print" style="display:flex; gap:6px;"><button type="button" class="btn-danger" style="padding:6px 10px; font-size:0.78rem;" onclick="askClearAll()">🗑 Clear all</button><button type="button" class="btn-secondary" style="padding:6px 10px; font-size:0.78rem;" onclick="resetAll()">Reset</button></span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Rail</th>
+          <th>ID</th>
+          <th>Rating</th>
+          <th>Width</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody id="legendBody"></tbody>
+    </table>
+  </div>
+
+  <!-- Terminal legend: what each hole of each terminal is for -->
+  <div class="panel" id="termLegendPanel" style="display:none">
+    <p class="panel-title">Cable Connections – Terminal Legend</p>
+    <div id="termLegendBody"></div>
+  </div>
+
+  <!-- Miniature Print Preview (screen only) -->
+  <div class="panel no-print">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <p class="panel-title" style="margin:0;">📄 Print Preview (Thumbnail)</p>
+      <button type="button" class="btn-primary" style="padding:6px 10px; font-size:0.78rem;" onclick="openPreview()">Full A4 preview</button>
+    </div>
+    <div class="mini-preview-sheet" id="miniPreviewSheet"></div>
+  </div>
+</div>
+
+<!-- Bottom Sticky Touch Control Bar for Selected Module -->
+<div class="touch-bar no-print" id="touchBar">
+  <div class="touch-bar-info">
+    <strong id="selectedInfo">Selected: -</strong>
+    <button type="button" class="btn-secondary" style="padding:4px 10px; font-size:0.8rem;" onclick="deselectModule()">✕ Close</button>
+  </div>
+  <div class="touch-bar-actions">
+    <button type="button" class="btn-secondary" onclick="moveModule(-1)">◀<br>Left</button>
+    <button type="button" class="btn-secondary" onclick="moveModule(1)">▶<br>Right</button>
+    <button type="button" class="btn-secondary" onclick="moveModuleRail()">⇅<br>Next Rail</button>
+    <button type="button" class="btn-primary" onclick="openEditModal()">✎<br>Edit</button>
+    <button type="button" class="btn-secondary" onclick="duplicateSelected()">⧉<br>Copy</button>
+    <button type="button" class="btn-danger" onclick="deleteSelected()">🗑<br>Delete</button>
+  </div>
+</div>
+
+<!-- Rail editor (opens from the print preview) -->
+<div class="modal-backdrop no-print" id="railModal" style="z-index:110">
+  <div class="modal">
+    <h3 style="margin-top:0">Edit rail</h3>
+    <div class="form-group">
+      <label>Rail name</label>
+      <input type="text" id="railNameInput">
+    </div>
+    <div id="railModalInfo" style="color:var(--muted);font-size:.85rem;margin:8px 0"></div>
+    <div style="display:grid;gap:8px;margin-top:10px">
+      <button type="button" class="btn-primary" onclick="railModalAdd()">＋ Add item to this rail</button>
+      <button type="button" class="btn-secondary" onclick="railModalClear()">Clear items on this rail</button>
+      <button type="button" class="btn-danger" onclick="railModalDelete()">Delete this rail</button>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button type="button" class="btn-secondary" onclick="closeRailModal()">Close</button>
+      <button type="button" class="btn-success" onclick="saveRailModal()">Save name</button>
+    </div>
+  </div>
+</div>
+
+<!-- Custom dialog (replaces prompt/confirm/alert, which are blocked in embedded pages) -->
+<div class="modal-backdrop no-print" id="dlgModal" style="z-index:120">
+  <div class="modal">
+    <p id="dlgText" style="margin-top:0"></p>
+    <input type="text" id="dlgInput" style="display:none;margin-bottom:12px">
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button type="button" class="btn-secondary" id="dlgCancel" onclick="closeDlg()">Cancel</button>
+      <button type="button" class="btn-success" onclick="dlgOk()">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- Full A4 preview (this is also what gets printed) -->
+<div id="previewOverlay">
+  <div class="pv-bar">
+    <button class="btn-secondary" onclick="closePreview()">✕ Close</button>
+    <button class="btn-primary" onclick="printSheet()">🖨️ Print / PDF</button>
+    <select id="pvMode" onchange="setPrintMode()">
+      <option value="full">Full – all parameters (for colleagues)</option>
+      <option value="simple">Simple – for inside the cabinet</option>
+      <option value="admin">Admin – clean picture + what each item is for</option>
+      <option value="cover">Cover view – as seen from outside (covered items = white blocks)</option>
+      <option value="wiring">Wiring guide – terminal connections only (for the installer)</option>
+    </select>
+    <select id="pvOrient" onchange="setOrientation()">
+      <option value="landscape">A4 landscape</option>
+      <option value="portrait">A4 portrait</option>
+    </select>
+    <div class="hint">Tap an item or legend line to edit it – tap a rail name or empty area to edit the rail.</div>
+  </div>
+  <div class="mini-preview-sheet full-sheet" id="fullPreviewSheet"></div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-backdrop no-print" id="editModal">
+  <div class="modal">
+    <h3 style="margin-top:0;">Edit Item</h3>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>ID</label>
+        <input type="text" id="editCode">
+      </div>
+      <div class="form-group">
+        <label>Rating / Spec</label>
+        <input type="text" id="editRating">
+      </div>
+      <div class="form-group">
+        <label>Terminal count (terminal rows only)</label>
+        <input type="number" id="editPoles" min="0" max="200" step="1">
+      </div>
+      <div class="form-group">
+        <label>Width Mode</label>
+        <select id="editWidthMode" onchange="toggleEditWidthMode()">
+          <option value="te">Standard TE (18 mm/TE)</option>
+          <option value="mm">Exact Millimeters (mm)</option>
+        </select>
+      </div>
+      <div class="form-group" id="editTeGroup">
+        <label>Width (TE)</label>
+        <input type="number" id="editWidth" min="0.5" max="72" step="0.5" value="1">
+      </div>
+      <div class="form-group" id="editMmGroup" style="display:none;">
+        <label>Width (mm)</label>
+        <input type="number" id="editExactMm" min="5" max="1500" step="1" value="135">
+      </div>
+      <div class="form-group full">
+        <label>Type</label>
+        <select id="editType" onchange="handleEditTypeChange()">
+          <option value="mcb">MCB / Breaker (White)</option>
+          <option value="rcd">RCD / RCBO (Yellow)</option>
+          <option value="main">Main Switch (Red)</option>
+          <option value="spd">Surge Protector / SPD (Green)</option>
+          <option value="dist">Distribution Block (Blue)</option>
+          <option value="terminals">Cable Connections / Terminals (Purple)</option>
+          <option value="blank">Blank Module / Cover</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label>Label</label>
+        <input type="text" id="editLabel">
+      </div>
+      <div class="form-group">
+        <label>Brand / Order code</label>
+        <input type="text" id="editBrand" placeholder="e.g. Hager MBN116">
+      </div>
+      <div class="form-group">
+        <label>Note</label>
+        <input type="text" id="editNote" placeholder="optional">
+      </div>
+      <div class="form-group full">
+        <label><input type="checkbox" id="editUseColor" style="width:auto"> Custom color for this item</label>
+        <input type="color" id="editColor" value="#ffffff" style="height:44px;padding:4px">
+      </div>
+      <div class="form-group full">
+        <label><input type="checkbox" id="editAutoFill" style="width:auto"> Fill all remaining free space on this rail automatically (terminals only)</label>
+      </div>
+      <div class="form-group full">
+        <label><input type="checkbox" id="editCovered" style="width:auto"> Hidden under the white cover (Cover view shows a plain white block)</label>
+      </div>
+      <div class="form-group full">
+        <button type="button" class="btn-secondary" style="width:100%" onclick="openTermFromEdit()">📋 Terminal legend (clamps and points)</button>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button type="button" class="btn-secondary" onclick="closeEditModal()">Cancel</button>
+      <button type="button" class="btn-success" onclick="saveEditModal()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Terminal legend editor -->
+<div class="modal-backdrop no-print" id="termModal" style="z-index:115">
+  <div class="modal">
+    <h3 style="margin-top:0" id="termModalTitle">Terminal legend</h3>
+    <p style="color:var(--muted);font-size:.85rem;margin:0 0 8px">Name each clamp (optional) and describe what each of its points (P1, P2, ...) is for. Use ＋ / − to add or remove a point.</p>
+    <div id="termRows" style="max-height:55vh;overflow:auto"></div>
+    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:10px;">
+      <button type="button" class="btn-secondary" onclick="closeTermModal()">Cancel</button>
+      <button type="button" class="btn-success" onclick="saveTermModal()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'panel_designer_final_v1';
+  const MM_PER_TE = 18;
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  // Device catalog: k=key, n=name, mm=default width, pre=ID prefix, rt=default rating, lab=default label, bg/bd=colors
+  const CATALOG = [
+    {k:'mcb', n:'MCB / Breaker (White)', mm:18, pre:'F', rt:'B16'},
+    {k:'rcd', n:'RCD / RCBO (Yellow)', mm:72, pre:'RCD1', rt:'40A 30mA'},
+    {k:'main', n:'Main Switch (Red)', mm:54, pre:'Q0', rt:'3x32A'},
+    {k:'spd', n:'Surge Protector / SPD (Green)', mm:36, pre:'SPD1', rt:''},
+    {k:'dist', n:'Distribution Block (Blue)', mm:135, pre:'DB1', rt:'', lab:'Distribution'},
+    {k:'terminals', n:'Cable Connections / Terminals (Purple)', mm:240, pre:'X1', rt:'', lab:'Cable Connections'},
+    {k:'blank', n:'Blank Module / Cover', mm:18, pre:'', rt:'', lab:'Spare'},
+    {k:'contactor', n:'Contactor', mm:36, pre:'K1', rt:'25A 230V', lab:'Contactor', bg:'#ffedd5', bd:'#c2410c'},
+    {k:'relay', n:'Relay / Interface relay', mm:18, pre:'K1', rt:'16A', lab:'Relay', bg:'#e0f2fe', bd:'#0369a1'},
+    {k:'timer', n:'Timer / Time switch', mm:18, pre:'KT1', rt:'', lab:'Timer', bg:'#fae8ff', bd:'#a21caf'},
+    {k:'knx', n:'KNX / Bus actuator', mm:72, pre:'A1', rt:'4-fold 16A', lab:'KNX actuator', bg:'#ccfbf1', bd:'#0f766e'},
+    {k:'psu', n:'Power supply (DC)', mm:72, pre:'G1', rt:'24V 5A', lab:'Power supply', bg:'#cbd5e1', bd:'#1e293b'},
+    {k:'trafo', n:'Transformer', mm:54, pre:'T1', rt:'230/24V 63VA', lab:'Transformer', bg:'#fef9c3', bd:'#a16207'},
+    {k:'meter', n:'Energy meter', mm:72, pre:'P1', rt:'3-phase 65A', lab:'Energy meter', bg:'#e0e7ff', bd:'#4338ca'},
+    {k:'lamp', n:'Indicator lamp / Switch', mm:18, pre:'H1', rt:'230V', lab:'Indicator', bg:'#fecdd3', bd:'#be123c'},
+    {k:'plc', n:'PLC / Controller', mm:144, pre:'PLC1', rt:'', lab:'PLC', bg:'#d9f99d', bd:'#4d7c0f'},
+    {k:'network', n:'Network switch / Router', mm:72, pre:'N1', rt:'5-port', lab:'Network switch', bg:'#cffafe', bd:'#0e7490'},
+    {k:'fuse', n:'Fuse holder', mm:18, pre:'FU1', rt:'32A gG', lab:'Fuse', bg:'#ffe4e6', bd:'#9f1239'},
+    {k:'mpcb', n:'Motor protection (MPCB)', mm:54, pre:'QM1', rt:'4-6.3A', lab:'Motor protection', bg:'#fed7aa', bd:'#9a3412'},
+    {k:'phase', n:'Phase monitor', mm:18, pre:'KP1', rt:'', lab:'Phase monitor', bg:'#ddd6fe', bd:'#5b21b6'},
+    {k:'dimmer', n:'Dimmer / Light controller', mm:36, pre:'U1', rt:'', lab:'Dimmer', bg:'#fbcfe8', bd:'#9d174d'},
+    {k:'thermo', n:'Thermostat / HVAC controller', mm:36, pre:'R1', rt:'', lab:'Thermostat', bg:'#bbf7d0', bd:'#166534'},
+    {k:'ups', n:'UPS / Battery', mm:108, pre:'UPS1', rt:'', lab:'UPS', bg:'#e7e5e4', bd:'#44403c'},
+    {k:'other', n:'Other device', mm:18, pre:'D1', rt:'', lab:'Device', bg:'#f1f5f9', bd:'#334155'}
+  ];
+
+  function initCatalog() {
+    const css = CATALOG.filter(c => c.bg).map(c =>
+      `.module-item.type-${c.k}{background:${c.bg};border-color:${c.bd};color:#0f172a}` +
+      `.mini-mod.type-${c.k}{background:${c.bg};border-color:${c.bd}}`).join('');
+    const st = document.createElement('style');
+    st.textContent = css;
+    document.head.appendChild(st);
+    const opts = CATALOG.map(c => `<option value="${c.k}">${c.n}</option>`).join('');
+    document.getElementById('modType').innerHTML = opts + '<option value="__clear">🗑 Clear all items (blank slate)</option>';
+    document.getElementById('editType').innerHTML = opts + '<option value="__delete">🗑 Delete this item</option>';
+  }
+
+  let state = {
+    capacity: 24,
+    isCustomCapacity: false,
+    rails: [{"id": 1, "name": "DIN Rail 1 (Main + circuits)", "modules": [{"id": "q0", "code": "Q0", "rating": "80A 4P", "width": 4, "exactMm": null, "type": "main", "label": "Main Switch"}, {"id": "f0", "code": "F0", "rating": "B6", "width": 1, "exactMm": null, "type": "mcb", "label": "Circuit 0"}, {"id": "f1", "code": "F1", "rating": "C16", "width": 1, "exactMm": null, "type": "mcb", "label": "Circuit 1"}, {"id": "f2", "code": "F2", "rating": "C16", "width": 1, "exactMm": null, "type": "mcb", "label": "Circuit 2"}, {"id": "f3", "code": "F3", "rating": "C16", "width": 1, "exactMm": null, "type": "mcb", "label": "Circuit 3"}, {"id": "f4", "code": "F4", "rating": "C16", "width": 1, "exactMm": null, "type": "mcb", "label": "Circuit 4"}, {"id": "f5", "code": "F5", "rating": "C16", "width": 1, "exactMm": null, "type": "mcb", "label": "Circuit 5"}, {"id": "f6", "code": "F6", "rating": "C16", "width": 1, "exactMm": null, "type": "mcb", "label": "Circuit 6"}, {"id": "f7", "code": "F7", "rating": "C16", "width": 1, "exactMm": null, "type": "mcb", "label": "Circuit 7"}, {"id": "f8", "code": "F8", "rating": "C16", "width": 1, "exactMm": null, "type": "mcb", "label": "Circuit 8"}, {"id": "f9", "code": "F9", "rating": "C16", "width": 1, "exactMm": null, "type": "mcb", "label": "Circuit 9"}, {"id": "f10", "code": "F10", "rating": "C16", "width": 1, "exactMm": null, "type": "mcb", "label": "Circuit 10"}, {"id": "f11", "code": "F11", "rating": "C16", "width": 1, "exactMm": null, "type": "mcb", "label": "Circuit 11"}]}, {"id": 2, "name": "DIN Rail 2 (Distribution + RCBOs)", "modules": [{"id": "db1", "code": "DB1", "rating": "80A", "width": 4, "exactMm": null, "type": "dist", "label": "Distribution"}, {"id": "r1", "code": "R1", "rating": "B16 30mA", "width": 2, "exactMm": null, "type": "rcd", "label": "RCBO 1"}, {"id": "r2", "code": "R2", "rating": "B16 30mA", "width": 2, "exactMm": null, "type": "rcd", "label": "RCBO 2"}, {"id": "r3", "code": "R3", "rating": "B16 30mA", "width": 2, "exactMm": null, "type": "rcd", "label": "RCBO 3"}, {"id": "r4", "code": "R4", "rating": "B16 30mA", "width": 2, "exactMm": null, "type": "rcd", "label": "RCBO 4"}, {"id": "r5", "code": "R5", "rating": "B16 30mA", "width": 2, "exactMm": null, "type": "rcd", "label": "RCBO 5"}, {"id": "r6", "code": "R6", "rating": "B16 30mA", "width": 2, "exactMm": null, "type": "rcd", "label": "RCBO 6"}, {"id": "r7", "code": "R7", "rating": "B16 30mA", "width": 2, "exactMm": null, "type": "rcd", "label": "RCBO 7"}, {"id": "r8", "code": "R8", "rating": "B16 30mA", "width": 2, "exactMm": null, "type": "rcd", "label": "RCBO 8"}]}, {"id": 3, "name": "DIN Rail 3 (Large loads)", "modules": [{"id": "f12", "code": "F12", "rating": "C20 3P", "width": 3, "exactMm": null, "type": "mcb", "label": "Air conditioning"}, {"id": "f13", "code": "F13", "rating": "C16 3P", "width": 3, "exactMm": null, "type": "mcb", "label": "Heat gate"}, {"id": "f14", "code": "F14", "rating": "C25 3P", "width": 3, "exactMm": null, "type": "mcb", "label": "Lift"}, {"id": "f15", "code": "F15", "rating": "C16", "width": 1, "exactMm": null, "type": "mcb", "label": "Spare"}]}],
+    selected: null
+  };
+
+  function getModWidthTE(mod) {
+    if (mod.exactMm && mod.exactMm > 0) {
+      return mod.exactMm / MM_PER_TE;
+    }
+    return mod.width || 1;
+  }
+
+  function getModWidthLabel(mod) {
+    if (mod.exactMm && mod.exactMm > 0) {
+      return `${mod.exactMm}mm`;
+    }
+    return `${mod.width || 1}TE`;
+  }
+
+  // Terminal row helpers: number of terminals, pitch per terminal and divider style
+  // Items hidden under the white cover strip: explicit setting, otherwise distribution blocks and terminals
+  function isCovered(mod) {
+    if (typeof mod.covered === 'boolean') return mod.covered;
+    return mod.type === 'dist' || mod.type === 'terminals';
+  }
+
+  function getTerminalCount(mod) {
+    return (mod.type === 'terminals' && mod.poles > 0) ? Math.round(mod.poles) : 0;
+  }
+
+  function getTerminalPitchText(mod) {
+    const n = getTerminalCount(mod);
+    if (!n) return '';
+    const totalMm = (mod.exactMm && mod.exactMm > 0) ? mod.exactMm : getModWidthTE(mod) * MM_PER_TE;
+    return `${n} terminals · ${(totalMm / n).toFixed(1)} mm each`;
+  }
+
+  function getTerminalStripStyle(mod) {
+    const n = getTerminalCount(mod);
+    return n ? `background-size:calc(100% / ${n}) 100%;` : '';
+  }
+
+  // ---- Terminal legend: clamps (terminals) with numbered points P1..Pn ----
+  // mod.termHoles[t] = [description of P1, P2, ...]; mod.termNames[t] = clamp name; mod.pointPrefix = 'P'
+  let termEdit = null; // { railIndex, modIndex, holes, names, prefix }
+  const MAX_POINTS = 12;
+
+  function ensureTermHoles(mod) {
+    const n = getTerminalCount(mod);
+    if (!Array.isArray(mod.termHoles)) mod.termHoles = [];
+    while (mod.termHoles.length < n) mod.termHoles.push(['', '']);
+    return n;
+  }
+
+  function openTermFromEdit() {
+    saveEditModal();
+    openTermModal();
+  }
+
+  function openTermModal() {
+    if (!state.selected) return;
+    const { railIndex, modIndex } = state.selected;
+    const mod = state.rails[railIndex].modules[modIndex];
+    const n = ensureTermHoles(mod);
+    if (!n) {
+      openDlg('Set the terminal count first (type: Cable Connections / Terminals, then enter the terminal count).', null, undefined, true);
+      return;
+    }
+    termEdit = {
+      railIndex,
+      modIndex,
+      holes: mod.termHoles.slice(0, n).map(h => h.slice()),
+      names: Array.from({ length: n }, (_, t) => (mod.termNames && mod.termNames[t]) || ''),
+      prefix: mod.pointPrefix || 'P',
+      copy: { from: 1, start: 2, end: Math.min(12, n), mode: 'first' }
+    };
+    document.getElementById('termModalTitle').textContent = `${mod.code || 'Terminals'} \u2013 ${mod.label || 'Cable Connections'} (${n} clamps)`;
+    renderTermRows();
+    document.getElementById('termModal').classList.add('open');
+  }
+
+  function renderTermRows() {
+    const box = document.getElementById('termRows');
+    const maxLen = Math.max(1, ...termEdit.holes.map(h => h.length));
+    const opts = [1, 2, 3, 4, 5, 6, 8, 10, 12].map(v => `<option value="${v}" ${v === maxLen ? 'selected' : ''}>${v}</option>`).join('');
+    const top = `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+      <label style="margin:0;white-space:nowrap">Point label</label>
+      <input type="text" value="${esc(termEdit.prefix)}" oninput="termPrefixInput(this)" onchange="renderTermRows()" style="width:64px">
+      <label style="margin:0 0 0 6px;white-space:nowrap">Points per clamp</label>
+      <select onchange="termSetAllPoints(this.value)" style="width:70px">${opts}</select>
+    </div>
+    <div style="border:1px dashed var(--accent);border-radius:10px;padding:8px;margin-bottom:10px">
+      <div style="font-weight:700;margin-bottom:6px">Copy a clamp to other clamps</div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <span>Copy clamp</span>
+        <input type="number" min="1" max="${termEdit.holes.length}" value="${termEdit.copy.from}" oninput="termCopyInput('from', this.value)" style="width:64px">
+        <span>to clamps</span>
+        <input type="number" min="1" max="${termEdit.holes.length}" value="${termEdit.copy.start}" oninput="termCopyInput('start', this.value)" style="width:64px">
+        <span>–</span>
+        <input type="number" min="1" max="${termEdit.holes.length}" value="${termEdit.copy.end}" oninput="termCopyInput('end', this.value)" style="width:64px">
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;margin-top:6px">
+        <span style="white-space:nowrap">Numbers</span>
+        <select onchange="termCopyInput('mode', this.value)" style="flex:1;min-width:0">
+          <option value="first" ${termEdit.copy.mode === 'first' ? 'selected' : ''}>Increase first number</option>
+          <option value="last" ${termEdit.copy.mode === 'last' ? 'selected' : ''}>Increase last number</option>
+          <option value="none" ${termEdit.copy.mode === 'none' ? 'selected' : ''}>Keep text as is</option>
+        </select>
+        <button type="button" class="btn-success" style="padding:8px 14px" onclick="termDoCopy()">Copy</button>
+      </div>
+    </div>`;
+    box.innerHTML = top + termEdit.holes.map((pts, t) => `
+      <div style="border:1px solid var(--border);border-radius:10px;padding:8px;margin-bottom:8px">
+        <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">
+          <b style="min-width:28px;text-align:right">${t + 1}</b>
+          <input type="text" data-t="${t}" value="${esc(termEdit.names[t])}" placeholder="Clamp ${t + 1}" oninput="termNameInput(this)" style="flex:1;min-width:0;font-weight:700">
+          <button type="button" class="btn-secondary" style="padding:6px 12px" onclick="termRemovePoint(${t})">\u2212</button>
+          <button type="button" class="btn-secondary" style="padding:6px 12px" onclick="termAddHole(${t})">\uff0b</button>
+        </div>
+        ${pts.map((d, k) => `<div style="display:flex;gap:6px;align-items:center;margin-bottom:4px">
+          <span style="min-width:46px;text-align:right;color:var(--muted)">${esc(termEdit.prefix)}${k + 1}</span>
+          <input type="text" data-t="${t}" data-k="${k}" value="${esc(d)}" placeholder="what is it for?" oninput="termInput(this)" style="flex:1;min-width:0">
+        </div>`).join('')}
+      </div>`).join('');
+  }
+
+  function termCopyInput(key, val) {
+    termEdit.copy[key] = key === 'mode' ? val : (parseInt(val, 10) || 0);
+  }
+
+  // Adds `offset` to the first or last number found in the text (keeps leading zeros), e.g. "Rail1 L1" -> "Rail2 L1"
+  function shiftNumber(text, offset, mode) {
+    if (!text || mode === 'none' || !offset) return text;
+    const matches = [...String(text).matchAll(/\d+/g)];
+    if (!matches.length) return text;
+    const m = mode === 'last' ? matches[matches.length - 1] : matches[0];
+    const val = parseInt(m[0], 10) + offset;
+    if (val < 0) return text;
+    return text.slice(0, m.index) + String(val).padStart(m[0].length, '0') + text.slice(m.index + m[0].length);
+  }
+
+  // Copies the name and all point descriptions of one clamp onto a range of other clamps
+  function termDoCopy() {
+    const c = termEdit.copy;
+    const n = termEdit.holes.length;
+    const src = c.from - 1;
+    const a = c.start - 1;
+    const b = c.end - 1;
+    const targets = [];
+    if (src >= 0 && src < n && a >= 0 && b < n && a <= b) {
+      for (let t = a; t <= b; t++) if (t !== src) targets.push(t);
+    }
+    if (!targets.length) {
+      openDlg(`Enter valid clamp numbers (1-${n}).`, null, undefined, true);
+      return;
+    }
+    const doCopy = () => {
+      targets.forEach(t => {
+        const off = t - src;
+        termEdit.names[t] = shiftNumber(termEdit.names[src], off, c.mode);
+        termEdit.holes[t] = termEdit.holes[src].map(d => shiftNumber(d, off, c.mode));
+      });
+      renderTermRows();
+    };
+    const hasText = targets.some(t => termEdit.names[t] || termEdit.holes[t].some(d => d && String(d).trim()));
+    if (hasText) askConfirm(`Overwrite the existing text on clamps ${a + 1}–${b + 1}?`, doCopy);
+    else doCopy();
+  }
+
+  function termInput(el) {
+    termEdit.holes[+el.dataset.t][+el.dataset.k] = el.value;
+  }
+
+  function termNameInput(el) {
+    termEdit.names[+el.dataset.t] = el.value;
+  }
+
+  function termPrefixInput(el) {
+    termEdit.prefix = el.value;
+  }
+
+  function termAddHole(t) {
+    if (termEdit.holes[t].length >= MAX_POINTS) return;
+    termEdit.holes[t].push('');
+    renderTermRows();
+  }
+
+  function termRemovePoint(t) {
+    if (termEdit.holes[t].length <= 1) return;
+    termEdit.holes[t].pop();
+    renderTermRows();
+  }
+
+  // Set the number of points on every clamp: adds empty points, removes only empty trailing ones
+  function termSetAllPoints(val) {
+    const target = Math.max(1, Math.min(MAX_POINTS, parseInt(val, 10) || 2));
+    termEdit.holes.forEach(pts => {
+      while (pts.length < target) pts.push('');
+      while (pts.length > target && !String(pts[pts.length - 1] || '').trim()) pts.pop();
+    });
+    renderTermRows();
+  }
+
+  function closeTermModal() {
+    document.getElementById('termModal').classList.remove('open');
+    termEdit = null;
+  }
+
+  function saveTermModal() {
+    if (!termEdit) return;
+    const mod = state.rails[termEdit.railIndex].modules[termEdit.modIndex];
+    const n = termEdit.holes.length;
+    mod.termHoles = termEdit.holes.map(h => h.map(x => x.trim())).concat((mod.termHoles || []).slice(n));
+    mod.termNames = termEdit.names.map(x => x.trim()).concat((mod.termNames || []).slice(n));
+    mod.pointPrefix = termEdit.prefix.trim() || 'P';
+    closeTermModal();
+    saveState();
+    render();
+  }
+
+  // Builds the legend tables (one per terminal row): clamp name, point number, description.
+  // Only clamps that have at least one description are listed.
+  function buildTermLegendHtml() {
+    let html = '';
+    state.rails.forEach(rail => {
+      rail.modules.forEach(mod => {
+        const n = getTerminalCount(mod);
+        if (!n) return;
+        const holes = Array.isArray(mod.termHoles) ? mod.termHoles.slice(0, n) : [];
+        const prefix = mod.pointPrefix || 'P';
+        let described = 0;
+        let body = '';
+        holes.forEach((pts, t) => {
+          if (!pts.some(x => x && String(x).trim())) return;
+          described++;
+          const name = (mod.termNames && mod.termNames[t]) || `Clamp ${t + 1}`;
+          body += pts.map((d, k) => `<tr>${k === 0 ? `<td rowspan="${pts.length}" style="font-weight:700;vertical-align:top">${esc(name)}</td>` : ''}<td>${esc(prefix)}${k + 1}</td><td>${esc(d || '\u2013')}</td></tr>`).join('');
+        });
+        html += `<div class="term-block"><div class="term-title"><b>${esc(mod.code || '')}</b> ${esc(mod.label || '')} \u00b7 ${esc(rail.name)} \u00b7 ${described}/${n} described</div>` +
+          (described ? `<table class="term-tbl"><thead><tr><th>Clamp</th><th>Point</th><th>Used for</th></tr></thead><tbody>${body}</tbody></table>` : '<div class="term-empty">No descriptions yet</div>') +
+          '</div>';
+      });
+    });
+    return html;
+  }
+
+  function renderTermLegend() {
+    const html = buildTermLegendHtml();
+    document.getElementById('termLegendPanel').style.display = html ? '' : 'none';
+    document.getElementById('termLegendBody').innerHTML = html;
+  }
+
+  function getModWidthDetail(mod) {
+    if (mod.exactMm && mod.exactMm > 0) {
+      const cm = (mod.exactMm / 10).toFixed(1).replace(/\.0$/, '');
+      const te = (mod.exactMm / MM_PER_TE).toFixed(1).replace(/\.0$/, '');
+      return `${mod.exactMm} mm (${cm} cm / ${te} TE)`;
+    }
+    const w = mod.width || 1;
+    return `${w} TE (${w * MM_PER_TE} mm)`;
+  }
+
+  function loadState() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && Array.isArray(parsed.rails) && parsed.rails.length > 0) {
+          state.rails = parsed.rails;
+        }
+        if (parsed && typeof parsed.capacity === 'number' && parsed.capacity >= 1) {
+          state.capacity = parsed.capacity;
+        }
+        if (parsed && typeof parsed.isCustomCapacity === 'boolean') {
+          state.isCustomCapacity = parsed.isCustomCapacity;
+        }
+      }
+    } catch (e) {}
+
+    syncCapacityControls();
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        capacity: state.capacity,
+        isCustomCapacity: state.isCustomCapacity,
+        rails: state.rails
+      }));
+    } catch (e) {}
+  }
+
+  function syncCapacityControls() {
+    const sel = document.getElementById('railCapacitySelect');
+    const customRow = document.getElementById('customWidthRow');
+    const customInput = document.getElementById('customCapacityInput');
+    const presets = ['2', '4', '6', '8', '12', '18', '24', '36'];
+
+    if (state.isCustomCapacity || !presets.includes(String(state.capacity))) {
+      sel.value = 'custom';
+      customRow.classList.add('visible');
+      customInput.value = state.capacity;
+    } else {
+      sel.value = String(state.capacity);
+      customRow.classList.remove('visible');
+    }
+  }
+
+  function handleCapacitySelect() {
+    const val = document.getElementById('railCapacitySelect').value;
+    const customRow = document.getElementById('customWidthRow');
+    const customInput = document.getElementById('customCapacityInput');
+
+    if (val === 'custom') {
+      state.isCustomCapacity = true;
+      customRow.classList.add('visible');
+      const parsed = parseInt(customInput.value, 10);
+      if (parsed && parsed >= 1) {
+        state.capacity = parsed;
+      }
+      customInput.focus();
+    } else {
+      state.isCustomCapacity = false;
+      customRow.classList.remove('visible');
+      state.capacity = parseInt(val, 10) || 18;
+    }
+    saveState();
+    render();
+  }
+
+  function handleCustomCapacityInput() {
+    const raw = parseInt(document.getElementById('customCapacityInput').value, 10);
+    if (!isNaN(raw) && raw >= 1 && raw <= 100) {
+      state.capacity = raw;
+      saveState();
+      render();
+    }
+  }
+
+  function selectWidthChip(val, btn) {
+    document.querySelectorAll('#widthChips .chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    const mmBox = document.getElementById('mmInputBox');
+    if (val === 'mm') {
+      mmBox.classList.add('visible');
+      updateMmHint();
+    } else {
+      mmBox.classList.remove('visible');
+    }
+  }
+
+  function updateMmHint() {
+    const mm = parseFloat(document.getElementById('exactMmInput').value) || 0;
+    const cm = (mm / 10).toFixed(1).replace(/\.0$/, '');
+    const te = (mm / MM_PER_TE).toFixed(2).replace(/\.00$/, '');
+    document.getElementById('mmHintText').textContent = `${mm} mm = ${cm} cm (≈ ${te} TE)`;
+  }
+
+  function getSelectedWidthMode() {
+    const active = document.querySelector('#widthChips .chip.active');
+    return active ? active.dataset.val : '1';
+  }
+
+  function selectChip(groupId, btn) {
+    document.querySelectorAll('#' + groupId + ' .chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function getChipVal(groupId) {
+    const active = document.querySelector('#' + groupId + ' .chip.active');
+    return active ? parseInt(active.dataset.val, 10) : 1;
+  }
+
+  function setRating(val, btn) {
+    selectChip('ratingChips', btn);
+    document.getElementById('modRating').value = val;
+  }
+
+  function handleModTypePreset() {
+    const pickedType = document.getElementById('modType').value;
+    if (pickedType === '__clear') {
+      document.getElementById('modType').value = lastModType;
+      askConfirm('Remove ALL items from all rails and start with a blank slate?', clearAllItems);
+      return;
+    }
+    lastModType = pickedType;
+    const c = CATALOG.find(x => x.k === document.getElementById('modType').value);
+    if (!c) return;
+    const labelInput = document.getElementById('modLabel');
+    if (c.pre !== undefined) document.getElementById('modCode').value = c.pre;
+    document.getElementById('modRating').value = c.rt || '';
+    if (!labelInput.value || CATALOG.some(x => x.lab === labelInput.value)) labelInput.value = c.lab || '';
+    const te = c.mm / MM_PER_TE;
+    const useTe = Number.isInteger(te) && te >= 1 && te <= 4;
+    const chip = document.querySelector(`#widthChips .chip[data-val="${useTe ? te : 'mm'}"]`);
+    if (chip) {
+      selectWidthChip(chip.dataset.val, chip);
+      if (!useTe) { document.getElementById('exactMmInput').value = c.mm; updateMmHint(); }
+    }
+  }
+
+  function setRailCount(targetCount) {
+    if (targetCount < 1 || targetCount > 12) return;
+    const current = state.rails.length;
+    if (targetCount === current) return;
+
+    if (targetCount > current) {
+      for (let i = current + 1; i <= targetCount; i++) {
+        state.rails.push({
+          id: Date.now() + i,
+          name: `DIN Rail ${i}`,
+          modules: []
+        });
+      }
+    } else {
+      const extraRails = state.rails.slice(targetCount);
+      const hasModules = extraRails.some(r => r.modules && r.modules.length > 0);
+      if (hasModules) {
+        askConfirm(`Rails ${targetCount + 1}–${current} contain items. Reduce rail count to ${targetCount}?`, () => {
+          state.rails = state.rails.slice(0, targetCount);
+          state.selected = null;
+          saveState();
+          render();
+        });
+        return;
+      }
+      state.rails = state.rails.slice(0, targetCount);
+      if (state.selected && state.selected.railIndex >= targetCount) {
+        state.selected = null;
+      }
+    }
+    saveState();
+    render();
+  }
+
+  function addRail() {
+    const num = state.rails.length + 1;
+    state.rails.push({
+      id: Date.now(),
+      name: `DIN Rail ${num}`,
+      modules: []
+    });
+    saveState();
+    render();
+  }
+
+  function removeRail(rIdx) {
+    if (state.rails.length <= 1) return;
+    const rail = state.rails[rIdx];
+    const doDelete = () => {
+      state.rails.splice(rIdx, 1);
+      state.selected = null;
+      saveState();
+      render();
+    };
+    if (rail.modules.length > 0) askConfirm(`"${rail.name}" contains items. Delete this rail?`, doDelete);
+    else doDelete();
+  }
+
+  function incrementCode(code, offset) {
+    if (!code) return '';
+    const match = code.match(/^(.*?)(\d+)$/);
+    if (match) {
+      const prefix = match[1];
+      const num = parseInt(match[2], 10) + offset;
+      return prefix + num;
+    }
+    return offset === 0 ? code : `${code}_${offset + 1}`;
+  }
+
+  function addModules() {
+    const widthMode = getSelectedWidthMode();
+    let widthTE = 1;
+    let exactMm = null;
+
+    if (widthMode === 'mm') {
+      const mmVal = parseFloat(document.getElementById('exactMmInput').value);
+      if (!mmVal || mmVal < 5) {
+        openDlg('Please enter a valid width in millimeters (at least 5 mm).', null, undefined, true);
+        return;
+      }
+      exactMm = Math.round(mmVal);
+      widthTE = exactMm / MM_PER_TE;
+    } else {
+      widthTE = parseInt(widthMode, 10) || 1;
+    }
+
+    const count = getChipVal('countChips');
+    const railIndex = parseInt(document.getElementById('targetRail').value, 10) || 0;
+    const type = document.getElementById('modType').value;
+    const baseCode = document.getElementById('modCode').value.trim();
+    const rating = document.getElementById('modRating').value.trim();
+    const polesVal = parseInt(document.getElementById('modPoles').value, 10);
+    const poles = (type === 'terminals' && polesVal > 0) ? Math.min(polesVal, 200) : null;
+    const autoFill = type === 'terminals' && document.getElementById('modAutoFill').checked;
+
+    let defaultLabel = 'Circuit';
+    if (type === 'blank') defaultLabel = 'Spare';
+    else if (type === 'dist') defaultLabel = 'Distribution';
+    else if (type === 'terminals') defaultLabel = 'Cable Connections';
+    const cat = CATALOG.find(x => x.k === type);
+    if (cat && cat.lab) defaultLabel = cat.lab;
+
+    const label = document.getElementById('modLabel').value.trim() || defaultLabel;
+
+    for (let i = 0; i < count; i++) {
+      state.rails[railIndex].modules.push({
+        id: 'mod_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        code: incrementCode(baseCode, i),
+        rating: type === 'blank' ? '' : rating,
+        width: widthTE,
+        exactMm: exactMm,
+        type: type,
+        label: label,
+        poles: poles,
+        autoFill: autoFill
+      });
+    }
+
+    if (baseCode) {
+      document.getElementById('modCode').value = incrementCode(baseCode, count);
+    }
+    setTimeout(() => {
+      const card = document.getElementById('rail-' + railIndex);
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 60);
+
+    saveState();
+    render();
+  }
+
+  function selectModule(railIndex, modIndex) {
+    if (state.selected && state.selected.railIndex === railIndex && state.selected.modIndex === modIndex) {
+      deselectModule();
+      return;
+    }
+    state.selected = { railIndex, modIndex };
+    render();
+  }
+
+  function deselectModule() {
+    state.selected = null;
+    render();
+  }
+
+  function moveModule(dir) {
+    if (!state.selected) return;
+    const { railIndex, modIndex } = state.selected;
+    const mods = state.rails[railIndex].modules;
+    const targetIdx = modIndex + dir;
+    if (targetIdx < 0 || targetIdx >= mods.length) return;
+    const temp = mods[modIndex];
+    mods[modIndex] = mods[targetIdx];
+    mods[targetIdx] = temp;
+    state.selected.modIndex = targetIdx;
+    saveState();
+    render();
+  }
+
+  function moveModuleRail() {
+    if (!state.selected || state.rails.length < 2) return;
+    const { railIndex, modIndex } = state.selected;
+    const nextRail = (railIndex + 1) % state.rails.length;
+    const [mod] = state.rails[railIndex].modules.splice(modIndex, 1);
+    mod.gap = 0;
+    state.rails[nextRail].modules.push(mod);
+    state.selected = {
+      railIndex: nextRail,
+      modIndex: state.rails[nextRail].modules.length - 1
+    };
+    saveState();
+    render();
+  }
+
+  function addToRail(rIdx) {
+    const sel = document.getElementById('targetRail');
+    sel.value = String(rIdx);
+    document.getElementById('quickAddTitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    sel.style.outline = '2px solid var(--accent)';
+    setTimeout(() => { sel.style.outline = ''; }, 1800);
+  }
+
+  let dlgCb = null;
+  let lastModType = 'mcb';
+  let railModalIdx = null;
+
+  // ---- Drag & drop: press and hold (touch) or drag directly (mouse) ----
+  // module.gap = empty space (in TE) before the module on its rail
+  let dragPress = null, dragTimer = null, dragState = null, lastDragEnd = 0;
+
+  // Terminal rows marked autoFill stretch to cover all the free space left on their rail
+  function applyAutoFill() {
+    state.rails.forEach(rail => {
+      const autos = rail.modules.filter(m => m.autoFill && m.type === 'terminals');
+      if (!autos.length) return;
+      const others = rail.modules.filter(m => !autos.includes(m)).reduce((s, m) => s + getModWidthTE(m), 0);
+      const gaps = rail.modules.reduce((s, m) => s + (m.gap || 0), 0);
+      const freeMm = (state.capacity - others - gaps) * MM_PER_TE;
+      const each = Math.max(5, Math.floor(freeMm / autos.length));
+      autos.forEach(m => { m.exactMm = each; m.width = each / MM_PER_TE; });
+    });
+  }
+
+  function normalizeGaps(rail) {
+    const used = rail.modules.reduce((s, m) => s + getModWidthTE(m), 0);
+    const gaps = rail.modules.reduce((s, m) => s + (m.gap || 0), 0);
+    let over = used + gaps - Math.max(state.capacity, used);
+    for (let i = rail.modules.length - 1; i >= 0 && over > 1e-6; i--) {
+      const g = rail.modules[i].gap || 0;
+      const cut = Math.min(g, over);
+      rail.modules[i].gap = g - cut;
+      over -= cut;
+    }
+  }
+
+  function applyMove(srcRail, srcIdx, dstRail, left) {
+    const src = state.rails[srcRail].modules;
+    const mod = src[srcIdx];
+    const nextOld = src[srcIdx + 1];
+    // the freed space goes to the next module, so the other items stay where they are
+    if (nextOld) nextOld.gap = (nextOld.gap || 0) + (mod.gap || 0) + getModWidthTE(mod);
+    src.splice(srcIdx, 1);
+    mod.gap = 0;
+    const dst = state.rails[dstRail].modules;
+    const w = getModWidthTE(mod);
+    let x = 0;
+    const starts = dst.map(m => { x += (m.gap || 0); const s = x; x += getModWidthTE(m); return s; });
+    let idx = 0;
+    while (idx < dst.length && starts[idx] + getModWidthTE(dst[idx]) / 2 < left + w / 2) idx++;
+    const prevEnd = idx > 0 ? starts[idx - 1] + getModWidthTE(dst[idx - 1]) : 0;
+    const gap = Math.max(0, left - prevEnd);
+    const next = dst[idx];
+    const nextStart = next ? starts[idx] : 0;
+    mod.gap = gap;
+    dst.splice(idx, 0, mod);
+    if (next) next.gap = Math.max(0, nextStart - (prevEnd + gap + w));
+    state.selected = { railIndex: dstRail, modIndex: idx };
+  }
+
+  function attachDrag(el, rIdx, mIdx) {
+    el.addEventListener('contextmenu', e => e.preventDefault());
+    el.addEventListener('touchstart', e => {
+      if (e.touches.length !== 1) return;
+      const t = e.touches[0];
+      dragPress = { el, rIdx, mIdx, x: t.clientX, y: t.clientY };
+      clearTimeout(dragTimer);
+      dragTimer = setTimeout(() => {
+        if (dragPress) { const p = dragPress; dragPress = null; beginDrag(p, p.x, p.y); }
+      }, 350);
+    }, { passive: true });
+    el.addEventListener('mousedown', e => {
+      if (e.button !== 0) return;
+      dragPress = { el, rIdx, mIdx, x: e.clientX, y: e.clientY, mouse: true };
+    });
+  }
+
+  function beginDrag(p, x, y) {
+    const mod = state.rails[p.rIdx].modules[p.mIdx];
+    if (!mod) return;
+    const rect = p.el.getBoundingClientRect();
+    const ghost = p.el.cloneNode(true);
+    ghost.classList.remove('selected');
+    ghost.style.cssText += `;position:fixed;margin:0;width:${rect.width}px;height:${rect.height}px;opacity:.9;pointer-events:none;z-index:70;box-shadow:0 10px 24px rgba(0,0,0,.6);transform:none`;
+    document.body.appendChild(ghost);
+    const ind = document.createElement('div');
+    ind.style.cssText = 'position:fixed;pointer-events:none;z-index:65;border:2px dashed #38bdf8;background:rgba(56,189,248,.2);border-radius:6px';
+    document.body.appendChild(ind);
+    p.el.style.opacity = '.3';
+    dragState = { p, mod, ghost, ind, grabX: x - rect.left, grabY: y - rect.top, tr: p.rIdx, L: 0, x, y, timer: setInterval(dragTick, 30) };
+    if (navigator.vibrate) navigator.vibrate(25);
+    moveDrag(x, y);
+  }
+
+  function moveDrag(x, y) {
+    const d = dragState;
+    if (!d) return;
+    d.x = x;
+    d.y = y;
+    d.ghost.style.left = (x - d.grabX) + 'px';
+    d.ghost.style.top = (y - d.grabY) + 'px';
+    const under = document.elementFromPoint(x, y);
+    const card = under && under.closest ? under.closest('.rail-card') : null;
+    if (card && card.id.indexOf('rail-') === 0) d.tr = parseInt(card.id.slice(5), 10);
+    const target = document.getElementById('rail-' + d.tr);
+    if (!target) return;
+    const r = target.querySelector('.din-slots').getBoundingClientRect();
+    const w = getModWidthTE(d.mod);
+    const pitch = 47;
+    let L = Math.round((x - d.grabX - r.left) / pitch);
+    L = Math.max(0, Math.min(L, Math.max(0, state.capacity - w)));
+    d.L = L;
+    d.ind.style.left = (r.left + L * pitch) + 'px';
+    d.ind.style.top = r.top + 'px';
+    d.ind.style.width = Math.max(10, w * pitch - 3) + 'px';
+    d.ind.style.height = r.height + 'px';
+  }
+
+  function dragTick() {
+    const d = dragState;
+    if (!d) return;
+    const target = document.getElementById('rail-' + d.tr);
+    if (target) {
+      const wr = target.querySelector('.din-rail-wrapper');
+      const b = wr.getBoundingClientRect();
+      if (d.x < b.left + 50) wr.scrollLeft -= 14;
+      else if (d.x > b.right - 50) wr.scrollLeft += 14;
+    }
+    if (d.y < 130) window.scrollBy(0, -12);
+    else if (d.y > window.innerHeight - 150) window.scrollBy(0, 12);
+    moveDrag(d.x, d.y);
+  }
+
+  function cancelDrag() {
+    const d = dragState;
+    if (!d) return;
+    clearInterval(d.timer);
+    d.ghost.remove();
+    d.ind.remove();
+    d.p.el.style.opacity = '';
+    dragState = null;
+  }
+
+  function endDrag() {
+    const d = dragState;
+    if (!d) return;
+    const { p, tr, L } = d;
+    cancelDrag();
+    lastDragEnd = Date.now();
+    applyMove(p.rIdx, p.mIdx, tr, L);
+    saveState();
+    render();
+  }
+
+  document.addEventListener('touchmove', e => {
+    const t = e.touches[0];
+    if (dragState) { e.preventDefault(); moveDrag(t.clientX, t.clientY); return; }
+    if (dragPress && Math.hypot(t.clientX - dragPress.x, t.clientY - dragPress.y) > 10) {
+      clearTimeout(dragTimer);
+      dragPress = null;
+    }
+  }, { passive: false });
+  document.addEventListener('touchend', () => { clearTimeout(dragTimer); dragPress = null; endDrag(); });
+  document.addEventListener('touchcancel', () => { clearTimeout(dragTimer); dragPress = null; cancelDrag(); });
+  document.addEventListener('mousemove', e => {
+    if (dragState) { moveDrag(e.clientX, e.clientY); return; }
+    if (dragPress && dragPress.mouse && Math.hypot(e.clientX - dragPress.x, e.clientY - dragPress.y) > 6) {
+      const p = dragPress;
+      dragPress = null;
+      beginDrag(p, e.clientX, e.clientY);
+    }
+  });
+  document.addEventListener('mouseup', () => { dragPress = null; endDrag(); });
+
+  function openRailModal(rIdx) {
+    const r = state.rails[rIdx];
+    if (!r) return;
+    railModalIdx = rIdx;
+    document.getElementById('railNameInput').value = r.name;
+    document.getElementById('railModalInfo').textContent = `${r.modules.length} item(s) on this rail`;
+    document.getElementById('railModal').classList.add('open');
+  }
+
+  function closeRailModal() {
+    document.getElementById('railModal').classList.remove('open');
+    railModalIdx = null;
+  }
+
+  function saveRailModal() {
+    const v = document.getElementById('railNameInput').value.trim();
+    if (v && state.rails[railModalIdx]) state.rails[railModalIdx].name = v;
+    saveState();
+    closeRailModal();
+    render();
+  }
+
+  function railModalAdd() {
+    const i = railModalIdx;
+    closeRailModal();
+    closePreview();
+    addToRail(i);
+  }
+
+  function railModalClear() {
+    const i = railModalIdx;
+    if (!state.rails[i]) return;
+    askConfirm(`Remove all items from "${state.rails[i].name}"?`, () => {
+      state.rails[i].modules = [];
+      state.selected = null;
+      saveState();
+      closeRailModal();
+      render();
+    });
+  }
+
+  function railModalDelete() {
+    const i = railModalIdx;
+    if (!state.rails[i]) return;
+    if (state.rails.length <= 1) {
+      openDlg('At least one rail must remain.', null, undefined, true);
+      return;
+    }
+    askConfirm(`Delete rail "${state.rails[i].name}" with all its items?`, () => {
+      state.rails.splice(i, 1);
+      state.selected = null;
+      saveState();
+      closeRailModal();
+      render();
+    });
+  }
+
+  function askClearAll() {
+    askConfirm('Remove ALL items from all rails and start with a blank slate?', clearAllItems);
+  }
+
+  function clearAllItems() {
+    state.rails.forEach(r => { r.modules = []; });
+    state.selected = null;
+    saveState();
+    render();
+  }
+
+  function handleEditTypeChange() {
+    if (document.getElementById('editType').value !== '__delete') return;
+    closeEditModal();
+    deleteSelected();
+  }
+
+  function openDlg(text, cb, inputVal, noCancel) {
+    dlgCb = cb;
+    document.getElementById('dlgText').textContent = text;
+    const inp = document.getElementById('dlgInput');
+    inp.style.display = inputVal === undefined ? 'none' : 'block';
+    if (inputVal !== undefined) inp.value = inputVal;
+    document.getElementById('dlgCancel').style.display = noCancel ? 'none' : '';
+    document.getElementById('dlgModal').classList.add('open');
+    if (inputVal !== undefined) setTimeout(() => { inp.focus(); inp.select(); }, 50);
+  }
+
+  function closeDlg() {
+    dlgCb = null;
+    document.getElementById('dlgModal').classList.remove('open');
+  }
+
+  function dlgOk() {
+    const cb = dlgCb;
+    const v = document.getElementById('dlgInput').value;
+    closeDlg();
+    if (cb) cb(v);
+  }
+
+  function askConfirm(text, cb) {
+    openDlg(text, cb);
+  }
+
+  function renameRail(rIdx) {
+    openDlg('Rail name:', v => {
+      if (!v.trim()) return;
+      state.rails[rIdx].name = v.trim();
+      saveState();
+      render();
+    }, state.rails[rIdx].name);
+  }
+
+  function duplicateSelected() {
+    if (!state.selected) return;
+    const { railIndex, modIndex } = state.selected;
+    const mods = state.rails[railIndex].modules;
+    const copy = JSON.parse(JSON.stringify(mods[modIndex]));
+    copy.id = 'mod_' + Date.now();
+    copy.gap = 0;
+    copy.code = incrementCode(copy.code, 1);
+    mods.splice(modIndex + 1, 0, copy);
+    state.selected = { railIndex, modIndex: modIndex + 1 };
+    saveState();
+    render();
+  }
+
+  // Print mode: 'full' = every parameter, 'simple' = clean sheet for the inside of the cabinet door
+  let printMode = 'full';
+  try {
+    const savedMode = localStorage.getItem('panel_designer_print_mode');
+    if (savedMode === 'simple' || savedMode === 'full' || savedMode === 'admin' || savedMode === 'cover' || savedMode === 'wiring') printMode = savedMode;
+  } catch (e) {}
+
+  function setPrintMode() {
+    const pickedMode = document.getElementById('pvMode').value;
+    printMode = (pickedMode === 'simple' || pickedMode === 'admin' || pickedMode === 'cover' || pickedMode === 'wiring') ? pickedMode : 'full';
+    try { localStorage.setItem('panel_designer_print_mode', printMode); } catch (e) {}
+    renderSheetInto(document.getElementById('fullPreviewSheet'), printMode);
+  }
+
+  // Measures the sheet at print width and sets a zoom factor so everything fits on one page
+  function fitSheetForPrint() {
+    const landscape = document.getElementById('pvOrient').value === 'landscape';
+    // The wiring guide can be long: no shrinking, it simply runs over several pages
+    if (printMode === 'wiring') {
+      document.documentElement.style.setProperty('--print-zoom', '1');
+      return;
+    }
+    const W = 1000;
+    const probe = document.createElement('div');
+    probe.className = 'mini-preview-sheet full-sheet';
+    probe.style.cssText = `position:absolute;left:-99999px;top:0;width:${W}px;max-width:none;padding:0;box-sizing:border-box;visibility:hidden`;
+    document.body.appendChild(probe);
+    renderSheetInto(probe, printMode);
+    const h = probe.offsetHeight;
+    document.body.removeChild(probe);
+    const availH = W * (landscape ? 190 / 277 : 277 / 190) * 0.96;
+    const zoom = h > availH ? Math.max(0.35, availH / h) : 1;
+    document.documentElement.style.setProperty('--print-zoom', zoom.toFixed(3));
+  }
+
+  function printSheet() {
+    fitSheetForPrint();
+    window.print();
+  }
+
+  function setOrientation() {
+    let st = document.getElementById('pageStyle');
+    if (!st) { st = document.createElement('style'); st.id = 'pageStyle'; document.head.appendChild(st); }
+    st.textContent = '@page{size:A4 ' + document.getElementById('pvOrient').value + ';margin:10mm}';
+  }
+
+  function openPreview() {
+    document.getElementById('previewOverlay').classList.add('open');
+    document.body.classList.add('pv-open');
+    document.getElementById('pvMode').value = printMode;
+    renderSheetInto(document.getElementById('fullPreviewSheet'), printMode);
+  }
+
+  function closePreview() {
+    document.getElementById('previewOverlay').classList.remove('open');
+    document.body.classList.remove('pv-open');
+  }
+
+  document.addEventListener('click', e => {
+    const t = e.target.closest('.mini-mod, .mini-legend-row');
+    if (!t || t.dataset.r === undefined) {
+      const rb = e.target.closest('.mini-rail-block');
+      if (rb && rb.dataset.rail !== undefined) openRailModal(+rb.dataset.rail);
+      return;
+    }
+    state.selected = { railIndex: +t.dataset.r, modIndex: +t.dataset.m };
+    render();
+    openEditModal();
+  });
+
+  function deleteSelected() {
+    if (!state.selected) return;
+    const { railIndex, modIndex } = state.selected;
+    state.rails[railIndex].modules.splice(modIndex, 1);
+    state.selected = null;
+    saveState();
+    render();
+  }
+
+  function toggleEditWidthMode() {
+    const mode = document.getElementById('editWidthMode').value;
+    document.getElementById('editTeGroup').style.display = mode === 'te' ? 'flex' : 'none';
+    document.getElementById('editMmGroup').style.display = mode === 'mm' ? 'flex' : 'none';
+  }
+
+  function openEditModal() {
+    if (!state.selected) return;
+    const { railIndex, modIndex } = state.selected;
+    const mod = state.rails[railIndex].modules[modIndex];
+    document.getElementById('editCode').value = mod.code || '';
+    document.getElementById('editRating').value = mod.rating || '';
+    document.getElementById('editPoles').value = mod.poles || '';
+    document.getElementById('editType').value = mod.type || 'mcb';
+    document.getElementById('editLabel').value = mod.label || '';
+    document.getElementById('editBrand').value = mod.brand || '';
+    document.getElementById('editNote').value = mod.note || '';
+    document.getElementById('editUseColor').checked = !!mod.color;
+    document.getElementById('editCovered').checked = isCovered(mod);
+    document.getElementById('editAutoFill').checked = !!mod.autoFill;
+    document.getElementById('editColor').value = mod.color || '#ffffff';
+
+    if (mod.exactMm && mod.exactMm > 0) {
+      document.getElementById('editWidthMode').value = 'mm';
+      document.getElementById('editExactMm').value = mod.exactMm;
+    } else {
+      document.getElementById('editWidthMode').value = 'te';
+      document.getElementById('editWidth').value = String(mod.width || 1);
+    }
+    toggleEditWidthMode();
+    document.getElementById('editModal').classList.add('open');
+  }
+
+  function closeEditModal() {
+    document.getElementById('editModal').classList.remove('open');
+  }
+
+  function saveEditModal() {
+    if (!state.selected) return;
+    const { railIndex, modIndex } = state.selected;
+    const mod = state.rails[railIndex].modules[modIndex];
+    mod.code = document.getElementById('editCode').value.trim();
+    mod.rating = document.getElementById('editRating').value.trim();
+    const editPolesVal = parseInt(document.getElementById('editPoles').value, 10);
+    mod.poles = editPolesVal > 0 ? Math.min(editPolesVal, 200) : null;
+    mod.type = document.getElementById('editType').value;
+    mod.label = document.getElementById('editLabel').value.trim();
+    mod.brand = document.getElementById('editBrand').value.trim();
+    mod.note = document.getElementById('editNote').value.trim();
+    mod.color = document.getElementById('editUseColor').checked ? document.getElementById('editColor').value : null;
+    mod.covered = document.getElementById('editCovered').checked;
+    mod.autoFill = mod.type === 'terminals' && document.getElementById('editAutoFill').checked;
+
+    const mode = document.getElementById('editWidthMode').value;
+    if (mode === 'mm') {
+      const mm = Math.max(5, Math.round(parseFloat(document.getElementById('editExactMm').value) || 18));
+      mod.exactMm = mm;
+      mod.width = mm / MM_PER_TE;
+    } else {
+      mod.exactMm = null;
+      mod.width = Math.max(0.5, parseFloat(document.getElementById('editWidth').value) || 1);
+    }
+
+    closeEditModal();
+    saveState();
+    render();
+  }
+
+  function resetAll() {
+    askConfirm('Reset the current layout to default?', resetNow);
+  }
+
+  function resetNow() {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem('panel_designer_mobile_en_v2');
+    localStorage.removeItem('panel_designer_mobile_en_v1');
+    location.reload();
+  }
+
+  function updateHeader() {
+    const name = document.getElementById('boardName').value || 'Distribution Board';
+    const cap = state.capacity;
+    const capMm = cap * MM_PER_TE;
+    document.getElementById('printTitle').textContent = name;
+    document.getElementById('printMeta').textContent = `${state.rails.length} DIN Rails • ${cap} TE (${capMm} mm) / row • Date: ${new Date().toLocaleDateString('en-GB')}`;
+  }
+
+  function renderMiniPreview() {
+    renderSheetInto(document.getElementById('miniPreviewSheet'), 'full');
+    if (document.getElementById('previewOverlay').classList.contains('open')) {
+      renderSheetInto(document.getElementById('fullPreviewSheet'), printMode);
+    }
+  }
+
+  // Fit text into a narrow box (width in cqw units of the rail block). Returns lines + font size (cqw).
+  // Never clips glyphs: shrinks first, then stacks (letters / digits, or whole words), then drops what cannot fit.
+  function fitText(text, w, fmin, fmax, maxLines, allowChop) {
+    text = String(text || '').trim();
+    if (!text || maxLines < 1) return { lines: [], f: fmax };
+    const em = s => Array.from(s).reduce((a, c) => a + (/[il1.:,;|!]/.test(c) ? 0.34 : /[mwMW]/.test(c) ? 0.95 : /[A-Z]/.test(c) ? 0.74 : 0.6), 0) * 1.06;
+    const fits = s => em(s) * fmin <= w;
+    const single = Math.min(fmax, w / em(text));
+    if (single >= fmin) return { lines: [text], f: single };
+    
+    let lines = null;
+    const words = text.split(/\s+/);
+    if (words.length > 1 && words.length <= maxLines && words.every(fits)) lines = words;
+    if (!lines && allowChop) {
+      const m = text.match(/^(\D+)(\d+)$/);
+      if (m && maxLines >= 2 && fits(m[1]) && fits(m[2])) {
+        lines = [m[1], m[2]];
+      } else {
+        lines = [];
+        let cur = ''; for (const ch of Array.from(text)) { if (cur && !fits(cur + ch)) { lines.push(cur); cur = ''; if (lines.length >= maxLines) break; } cur += ch; } if (cur && lines.length < maxLines) lines.push(cur);
+      }
+    }
+    if (!lines) return { lines: [], f: fmax };
+    const longest = Math.max(...lines.map(em));
+    return { lines, f: Math.min(fmax, w / longest) };
+  }
+
+  function renderSheetInto(sheet, mode) {
+    if (!sheet) return;
+    const cover = mode === 'cover';
+    const admin = mode === 'admin' || cover;
+    const simple = mode === 'simple' || admin;
+    const name = document.getElementById('boardName').value || 'Distribution Board';
+    const cap = state.capacity;
+    const capMm = cap * MM_PER_TE;
+    const dateStr = new Date().toLocaleDateString('en-GB');
+
+    if (mode === 'wiring') {
+      const wiringHtml = buildTermLegendHtml();
+      sheet.innerHTML = `
+        <div class="mini-sheet-head">
+          <span class="mini-sheet-title">${esc(name)} – Wiring guide</span>
+          <span class="mini-sheet-meta">${dateStr}</span>
+        </div>
+        <div class="wiring-sheet">${wiringHtml || '<p>No terminal descriptions yet. Add them with the Terminal legend button of a Cable Connections item.</p>'}</div>
+      `;
+      return;
+    }
+
+    let railsHtml = '';
+    let legendItems = [];
+
+    state.rails.forEach((rail, rIdx) => {
+      const usedTE = rail.modules.reduce((sum, m) => sum + getModWidthTE(m), 0);
+      const usedMm = Math.round(usedTE * MM_PER_TE);
+      const gapsTE = rail.modules.reduce((s, m) => s + (m.gap || 0), 0);
+      const maxScale = Math.max(cap, usedTE + gapsTE);
+      let modsHtml = '';
+
+      rail.modules.forEach((mod, mIdx) => {
+        const wTE = getModWidthTE(mod);
+        const pct = (wTE / maxScale) * 100;
+        if (mod.gap > 0.01) modsHtml += `<div class="${simple ? '' : 'mini-gap'}" style="flex:none;width:${((mod.gap / maxScale) * 100).toFixed(2)}%;"></div>`;
+        const subText = getTerminalCount(mod) ? `${mod.exactMm || Math.round(wTE * MM_PER_TE)}mm · ${getTerminalCount(mod)}x` : (mod.exactMm ? `${mod.exactMm}mm` : (mod.rating || mod.label || ''));
+        const wCqw = Math.max(1, pct - 1.2);
+        const hidden = cover && isCovered(mod);
+        const niceLabel = (mod.label && mod.label.trim().toLowerCase() !== 'circuit') ? mod.label.trim() : '';
+        const mainText = admin ? (mod.code || mod.label || '') : simple ? (niceLabel || mod.code || '') : (mod.code || mod.label || '');
+        const codeFit = fitText(mainText, wCqw, 2.6, 4.2, 2, true);
+        const subFit = fitText(admin ? '' : simple ? (niceLabel ? (mod.code || '') : '') : subText, wCqw, 2.2, 3.2, 3 - codeFit.lines.length, false);
+        const mk = (cls, fit) => fit.lines.length
+          ? `<span class="${cls}" style="font-size:9px;font-size:min(${fit.f.toFixed(2)}cqw,15px)">${fit.lines.map(esc).join('<br>')}</span>`
+          : '';
+        modsHtml += `
+          <div class="mini-mod type-${mod.type || 'mcb'}${hidden ? ' covered' : ''}" data-r="${rIdx}" data-m="${mIdx}" style="width:${pct.toFixed(2)}%;${mod.color ? 'background-color:' + esc(mod.color) + ';' : ''}${getTerminalCount(mod) ? 'background-image:linear-gradient(to right,#7c3aed 0,#7c3aed 1px,transparent 1px);' + getTerminalStripStyle(mod) : ''}" title="${esc(mod.code)} ${esc(mod.label)}">
+            ${hidden ? '' : mk('mini-mod-code', codeFit)}
+            ${hidden ? '' : mk('mini-mod-sub', subFit)}
+          </div>
+        `;
+        if ((!simple || admin) && mod.type !== 'blank' && !(cover && isCovered(mod))) {
+          const spec = mod.rating ? ` (${esc(mod.rating)})` : '';
+          const extra = [mod.brand, mod.note].filter(Boolean).map(esc).join(' · ');
+          legendItems.push({ r: rIdx, m: mIdx, h: admin ? `<strong>${esc(mod.code || '-')}</strong>: ${esc(mod.label || '-')}` : `<strong>${esc(mod.code || '-')}</strong>${spec}: ${esc(mod.label || '-')} [${getModWidthLabel(mod)}]${extra ? ' – ' + extra : ''}` });
+        }
+      });
+
+      const freeTE = cap - usedTE - gapsTE;
+      if (!simple && freeTE > 0.05) {
+        const fs = Number.isInteger(freeTE) ? freeTE : freeTE.toFixed(1);
+        const wF = Math.max(1, (freeTE / maxScale) * 100 - 1.2);
+        const mmStr = `${Math.round(freeTE * MM_PER_TE)} mm`;
+        const cands = [[`FREE ${fs} TE · ${mmStr}`], ['FREE', `${fs} TE`, mmStr], [`${fs} TE`], [String(fs)]];
+        let pick = cands[cands.length - 1];
+        let pf = 2.4;
+        for (const c of cands) {
+          pf = Math.min(4, wF / (Math.max(...c.map(l => l.length)) * 0.6));
+          pick = c;
+          if (pf >= 2.6) break;
+        }
+        modsHtml += `<div class="mini-free" style="width:${((freeTE / maxScale) * 100).toFixed(2)}%;"><div style="text-align:center;line-height:1.1;font-size:9px;font-size:min(${pf.toFixed(2)}cqw,15px)">${pick.join('<br>')}</div></div>`;
+      }
+      const usedTEStr = Number.isInteger(usedTE) ? usedTE : usedTE.toFixed(1);
+      railsHtml += `
+        <div class="mini-rail-block" data-rail="${rIdx}">
+          <div class="mini-rail-label">
+            <span>${esc(rail.name)} <span class="rail-edit-ico">✎</span></span>
+            ${simple ? '' : `<span>${usedTEStr}/${cap} TE (${usedMm}/${capMm} mm)</span>`}
+          </div>
+          <div class="mini-rail-bar">${modsHtml}</div>
+        </div>
+      `;
+    });
+
+    const legendHtml = legendItems.length
+      ? `<div class="mini-legend">${legendItems.map(item => `<div class="mini-legend-row" data-r="${item.r}" data-m="${item.m}">${item.h}</div>`).join('')}</div>`
+      : '';
+
+    sheet.innerHTML = `
+      <div class="mini-sheet-head">
+        <span class="mini-sheet-title">${esc(name)}</span>
+        <span class="mini-sheet-meta">${simple ? dateStr : `${state.rails.length} rails × ${cap} TE (${capMm} mm) • ${dateStr}`}</span>
+      </div>
+      ${railsHtml}
+      ${legendHtml}
+      ${(!simple && buildTermLegendHtml()) ? `<div class="mini-term">${buildTermLegendHtml()}</div>` : ''}
+    `;
+  }
+
+  function render() {
+    applyAutoFill();
+    updateHeader();
+    renderTermLegend();
+    const capacity = state.capacity;
+    const capMm = capacity * MM_PER_TE;
+    state.rails.forEach(r => normalizeGaps(r));
+
+    document.querySelectorAll('#railCountChips .chip').forEach(btn => {
+      const val = parseInt(btn.dataset.val, 10);
+      btn.classList.toggle('active', val === state.rails.length);
+    });
+
+    const railSelect = document.getElementById('targetRail');
+    const prevRail = railSelect.value;
+
+    railSelect.innerHTML = '';
+    state.rails.forEach((r, idx) => {
+      const opt = document.createElement('option');
+      opt.value = idx;
+      opt.textContent = r.name;
+      railSelect.appendChild(opt);
+    });
+    if (prevRail && railSelect.options[prevRail]) {
+      railSelect.value = prevRail;
+    }
+
+    const container = document.getElementById('railsContainer');
+    container.innerHTML = '';
+
+    const legendBody = document.getElementById('legendBody');
+    legendBody.innerHTML = '';
+
+    const unitPx = 44;
+
+    state.rails.forEach((rail, rIdx) => {
+      const usedTE = rail.modules.reduce((sum, m) => sum + getModWidthTE(m), 0);
+      const usedMm = Math.round(usedTE * MM_PER_TE);
+      const isOver = usedMm > capMm + 0.5;
+      const usedTEStr = Number.isInteger(usedTE) ? usedTE : usedTE.toFixed(1);
+
+      const card = document.createElement('div');
+      card.className = 'rail-card';
+
+      const header = document.createElement('div');
+      header.className = 'rail-header';
+      const delBtnHtml = state.rails.length > 1
+        ? `<button type="button" class="btn-rail-del no-print" onclick="removeRail(${rIdx})">✕ Rail</button>`
+        : '';
+      header.innerHTML = `
+        <span class="rail-title" onclick="renameRail(${rIdx})">${esc(rail.name)} ✎</span>
+        <div class="rail-header-right">
+          <span class="rail-badge ${isOver ? 'over' : ''}">${usedTEStr}/${capacity} TE · ${isOver ? '⚠ over ' + (usedMm - capMm) : 'free ' + (capMm - usedMm)} mm</span>
+          ${delBtnHtml}
+        </div>
+      `;
+      card.appendChild(header);
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'din-rail-wrapper';
+
+      const metal = document.createElement('div');
+      metal.className = 'din-rail-metal';
+      wrapper.appendChild(metal);
+
+      const slots = document.createElement('div');
+      slots.className = 'din-slots';
+      slots.style.minWidth = (capacity * (unitPx + 3)) + 'px';
+
+      rail.modules.forEach((mod, mIdx) => {
+        if (mod.gap > 0.01) {
+          const sp = document.createElement('div');
+          sp.className = 'gap-spacer';
+          sp.style.width = Math.max(0, Math.round(mod.gap * (unitPx + 3) - 3)) + 'px';
+          slots.appendChild(sp);
+        }
+        const isSelected = state.selected && state.selected.railIndex === rIdx && state.selected.modIndex === mIdx;
+        const wTE = getModWidthTE(mod);
+        const el = document.createElement('div');
+        el.className = `module-item type-${mod.type || 'mcb'} ${isSelected ? 'selected' : ''} ${wTE < 2 ? 'narrow' : ''}`;
+        el.title = `${mod.code || ''} ${mod.label || ''}`.trim();
+        el.style.width = Math.max(36, Math.round(wTE * unitPx + Math.max(0, wTE - 1) * 3)) + 'px';
+        el.onclick = () => { if (Date.now() - lastDragEnd < 600) return; selectModule(rIdx, mIdx); };
+        attachDrag(el, rIdx, mIdx);
+        el.ondblclick = () => { state.selected = { railIndex: rIdx, modIndex: mIdx }; openEditModal(); };
+        if (mod.color) el.style.background = mod.color;
+
+        let blockBadge = '';
+        if (mod.type === 'dist') blockBadge = '<div class="mod-block-visual">DISTRIBUTION</div>';
+        else if (mod.type === 'terminals') {
+          blockBadge = '<div class="mod-block-visual">TERMINAL BLOCK</div>';
+          if (getTerminalCount(mod)) {
+            blockBadge += `<div class="terminal-strip" style="${getTerminalStripStyle(mod)}"></div><div class="terminal-pitch">${esc(getTerminalPitchText(mod))}</div>`;
+          }
+        }
+
+        const subFooter = mod.exactMm
+          ? `${(mod.exactMm / 10).toFixed(1).replace(/\.0$/, '')} cm${mod.rating ? ' • ' + mod.rating : ''}`
+          : (mod.rating || '');
+
+        el.innerHTML = `
+          <div class="mod-top">
+            <span>${esc(mod.code || '')}</span>
+            <span>${getModWidthLabel(mod)}</span>
+          </div>
+          <div class="mod-switch"></div>
+          ${blockBadge}
+          <div class="mod-label">${esc(mod.label || '')}</div>
+          <div class="mod-rating">${esc(subFooter)}</div>
+        `;
+        slots.appendChild(el);
+
+        if (mod.type !== 'blank') {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${rIdx + 1}</td>
+            <td><strong>${esc(mod.code || '-')}</strong></td>
+            <td>${esc(mod.rating || '-')}</td>
+            <td>${getModWidthDetail(mod)}${getTerminalCount(mod) ? '<br><small style="color:var(--muted)">' + esc(getTerminalPitchText(mod)) + '</small>' : ''}</td>
+            <td>${esc(mod.label || '-')}${(mod.brand || mod.note) ? '<br><small style="color:var(--muted)">' + [mod.brand, mod.note].filter(Boolean).map(esc).join(' · ') + '</small>' : ''}</td>
+          `;
+          legendBody.appendChild(tr);
+        }
+      });
+
+      const freeTE = capacity - usedTE - rail.modules.reduce((s, m) => s + (m.gap || 0), 0);
+      if (freeTE > 0.05) {
+        const fb = document.createElement('div');
+        fb.className = 'free-block';
+        fb.style.width = Math.round(freeTE * unitPx + Math.max(0, freeTE - 1) * 3) + 'px';
+        const freeStr = Number.isInteger(freeTE) ? freeTE : freeTE.toFixed(1);
+        fb.innerHTML = `<b>FREE</b><span>${freeStr} TE</span><span>${Math.round(freeTE * MM_PER_TE)} mm</span>`;
+        slots.appendChild(fb);
+      }
+      wrapper.appendChild(slots);
+      card.appendChild(wrapper);
+      card.id = 'rail-' + rIdx;
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'btn-secondary no-print';
+      addBtn.style.cssText = 'width:100%;margin-top:10px;border:1px dashed var(--accent);background:transparent;color:var(--accent)';
+      addBtn.textContent = '＋ Add item to this rail';
+      addBtn.onclick = () => addToRail(rIdx);
+      card.appendChild(addBtn);
+      container.appendChild(card);
+    });
+
+    const touchBar = document.getElementById('touchBar');
+    if (state.selected && state.rails[state.selected.railIndex]?.modules[state.selected.modIndex]) {
+      const m = state.rails[state.selected.railIndex].modules[state.selected.modIndex];
+      document.getElementById('selectedInfo').textContent = `Selected: ${m.code || ''} – ${m.label} (${getModWidthLabel(m)})`;
+      touchBar.classList.add('visible');
+    } else {
+      state.selected = null;
+      touchBar.classList.remove('visible');
+    }
+
+    const sumEl = document.getElementById('freeSummary');
+    if (sumEl) {
+      const fmt = v => Number.isInteger(v) ? v : v.toFixed(1);
+      let total = 0;
+      const rows = state.rails.map(r => {
+        const u = r.modules.reduce((a, m) => a + getModWidthTE(m), 0);
+        const f = Math.max(0, state.capacity - u);
+        total += f;
+        return `<div style="display:flex;justify-content:space-between;padding:4px 0"><span>${esc(r.name)}</span><b style="color:var(--success)">${fmt(f)} TE · ${Math.round(f * MM_PER_TE)} mm</b></div>`;
+      }).join('');
+      sumEl.innerHTML = `<p class="panel-title">Free space</p>${rows}<div style="border-top:1px solid var(--border);margin-top:6px;padding-top:6px;display:flex;justify-content:space-between"><span>Total free</span><b style="color:var(--success)">${fmt(total)} TE · ${Math.round(total * MM_PER_TE)} mm</b></div>`;
+    }
+    renderMiniPreview();
+  }
+
+  initCatalog();
+  loadState();
+  setOrientation();
+  render();
+</script>
+</body>
+</html>
