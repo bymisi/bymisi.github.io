@@ -92,6 +92,15 @@ button:disabled {opacity:.5}
   color:var(--muted);
   margin-top:12px;
 }
+#workerComments {
+  min-height:110px;
+  line-height:1.5;
+}
+#reportComments {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  line-height:1.5;
+}
 @media print {
   body {background:white;color:black}
   .card {background:white;color:black;border:1px solid #aaa}
@@ -215,6 +224,12 @@ button:disabled {opacity:.5}
       <div id="checkTasks"></div>
     </div>
 
+    <!-- COMMENTS APPEAR IN REPORT ONLY WHEN ENTERED -->
+    <div id="workerCommentsReport" class="card hidden">
+      <h2>WORKER COMMENTS / ADDITIONAL INFORMATION</h2>
+      <p id="reportComments"></p>
+    </div>
+
     <div class="card">
       <h2>WORKER INFORMATION</h2>
 
@@ -234,6 +249,18 @@ button:disabled {opacity:.5}
   <!-- END REPORT AREA -->
 
   <div class="no-print">
+
+    <!-- WORKER COMMENTS INPUT -->
+    <div class="card">
+      <h2>YOUR COMMENTS / ADDITIONAL INFORMATION</h2>
+      <p class="small">
+        Optional: Report missing materials, problems or other observations.
+      </p>
+      <textarea
+        id="workerComments"
+        placeholder="Write your comments here..."
+        oninput="updateWorkerComments()"></textarea>
+    </div>
 
     <button id="saveReportBtn"
       class="full green"
@@ -311,15 +338,15 @@ function generateLink() {
   const store =
     document.getElementById("store").value.trim();
 
-  if(!store || !tasks.length) {
-    alert("Enter a store name and at least one task.");
+  if(!tasks.length) {
+    alert("Please add at least one task.");
     return;
   }
 
   workData = {
     store,
-    location:document.getElementById("location").value,
-    info:document.getElementById("info").value,
+    location:document.getElementById("location").value.trim(),
+    info:document.getElementById("info").value.trim(),
     tasks:tasks,
     id:Date.now()
   };
@@ -362,8 +389,6 @@ function workerLogin() {
   const name =
     document.getElementById("workerName").value.trim();
 
-  // Password is optional.
-  // Empty worker name defaults to WORKER.
   worker = name || "WORKER";
 
   showChecklist();
@@ -375,13 +400,15 @@ function showChecklist() {
   show("checklist",true);
 
   document.getElementById("workStore").textContent =
-    workData.store;
+    workData.store || "";
 
   document.getElementById("workLocation").textContent =
-    "LOCATION: "+workData.location;
+    workData.location
+      ? "LOCATION: "+workData.location
+      : "";
 
   document.getElementById("workInfo").textContent =
-    workData.info;
+    workData.info || "";
 
   document.getElementById("workDate").textContent =
     new Date().toLocaleString();
@@ -391,6 +418,9 @@ function showChecklist() {
 
   document.getElementById("finishDate").textContent =
     new Date().toLocaleString();
+
+  document.getElementById("workerComments").value = "";
+  updateWorkerComments();
 
   const container =
     document.getElementById("checkTasks");
@@ -405,6 +435,20 @@ function showChecklist() {
     `).join("");
 
   updateProgress();
+}
+
+// UPDATE WORKER COMMENTS
+function updateWorkerComments() {
+  const comments =
+    document.getElementById("workerComments").value.trim();
+
+  const reportCard =
+    document.getElementById("workerCommentsReport");
+
+  document.getElementById("reportComments").textContent =
+    comments;
+
+  reportCard.classList.toggle("hidden",!comments);
 }
 
 // CHECKBOX PROGRESS
@@ -452,7 +496,9 @@ async function saveWorkReport() {
   button.textContent = "CREATING REPORT...";
 
   try {
-    // Update report timestamp.
+    // Update comments and report timestamp.
+    updateWorkerComments();
+
     document.getElementById("finishDate").textContent =
       new Date().toLocaleString();
 
@@ -476,7 +522,8 @@ async function saveWorkReport() {
     }
 
     const safeName =
-      workData.store.replace(/[^a-z0-9_-]/gi,"_");
+      (workData.store || "Work_Order")
+        .replace(/[^a-z0-9_-]/gi,"_");
 
     const file = new File(
       [blob],
@@ -495,7 +542,7 @@ async function saveWorkReport() {
       await navigator.share({
         title:"Elmar Work Report",
         text:
-          "Work report - "+workData.store+
+          "Work report - "+(workData.store || "Work Order")+
           " | Worker: "+worker,
         files:[file]
       });
@@ -538,7 +585,7 @@ async function saveWorkReport() {
         if(!blob) throw new Error("Image creation failed.");
 
         const name =
-          "Elmar_Report_"+workData.id+".jpg";
+          "Elmar_Report_"+(workData.id || Date.now())+".jpg";
 
         downloadImage(blob,name);
 
@@ -584,10 +631,16 @@ function loadWorkOrder() {
       escape(atob(encoded))
     ));
 
-    if(!workData.store ||
-       !Array.isArray(workData.tasks)) {
+    if(!workData ||
+       !Array.isArray(workData.tasks) ||
+       workData.tasks.length === 0) {
       throw new Error("Invalid work order");
     }
+
+    // Older and new work orders are both supported.
+    workData.store = workData.store || "";
+    workData.location = workData.location || "";
+    workData.info = workData.info || "";
 
     show("login",false);
     show("admin",false);
