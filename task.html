@@ -4,7 +4,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080e19">
 <title>Elmar Task Manager</title>
+
 <style>
 :root {
   --bg:#080e19;
@@ -53,6 +55,7 @@ button {
   cursor:pointer;
 }
 button:active {opacity:.75}
+button:disabled {opacity:.5}
 .full {width:100%;margin-top:12px}
 .green {background:#087e4d}
 .secondary {background:#263950}
@@ -63,11 +66,13 @@ button:active {opacity:.75}
   border:1px solid var(--line);
 }
 .task input {
-  width:25px;height:25px;accent-color:var(--green);
+  width:25px;height:25px;
+  accent-color:var(--green);
   flex-shrink:0;
 }
 .task.done span {
-  color:var(--green);text-decoration:line-through;
+  color:var(--green);
+  text-decoration:line-through;
 }
 .small {font-size:12px;color:var(--muted)}
 .hidden {display:none!important}
@@ -78,7 +83,15 @@ button:active {opacity:.75}
 .bar {
   height:100%;width:0;background:var(--green);
 }
-#result {overflow-wrap:anywhere;color:#55c9ff}
+#result {
+  overflow-wrap:anywhere;color:#55c9ff;
+}
+.status {
+  text-align:center;
+  font-size:12px;
+  color:var(--muted);
+  margin-top:12px;
+}
 @media print {
   body {background:white;color:black}
   .card {background:white;color:black;border:1px solid #aaa}
@@ -87,8 +100,10 @@ button:active {opacity:.75}
 }
 </style>
 </head>
+
 <body>
 <main>
+
 <header>
   <h1>ELMAR TASK MANAGER</h1>
   <p>WORK ORDER & CHECKLIST SYSTEM</p>
@@ -117,7 +132,8 @@ button:active {opacity:.75}
     <input id="location" placeholder="City, address">
 
     <label>Additional information</label>
-    <textarea id="info" placeholder="Work instructions..."></textarea>
+    <textarea id="info"
+      placeholder="Work instructions..."></textarea>
 
     <label>New task</label>
     <div style="display:flex;gap:7px">
@@ -136,64 +152,111 @@ button:active {opacity:.75}
     <h2>SHARE WORK ORDER</h2>
     <p class="small">Your unique work order link:</p>
     <div id="result"></div>
+
     <button class="full" onclick="copyLink()">
       COPY LINK
     </button>
+
     <button class="full green" onclick="shareWhatsApp()">
       SHARE VIA WHATSAPP
     </button>
   </div>
 </section>
 
-<!-- WORKER PANEL -->
+<!-- WORKER LOGIN -->
 <section id="worker" class="hidden">
   <div class="card">
     <h2>WORKER ACCESS</h2>
+
     <label>Your name (optional)</label>
     <input id="workerName" placeholder="Enter your name">
+
     <label>Password (optional)</label>
     <input id="workerPass" type="password"
-           placeholder="Password not required">
+      placeholder="Password not required">
+
     <button class="full green" onclick="workerLogin()">
       OPEN WORK ORDER
     </button>
-    <p class="small">No registration or password required.</p>
+
+    <p class="small">
+      No registration or password required.
+    </p>
   </div>
 </section>
 
-<!-- CHECKLIST -->
+<!-- WORKER REPORT -->
 <section id="checklist" class="hidden">
-  <div class="card">
-    <div class="small">WORK ORDER</div>
-    <h2 id="workStore"></h2>
-    <p id="workLocation" class="small"></p>
-    <p id="workInfo"></p>
-    <div class="small">DATE</div>
-    <strong id="workDate"></strong>
-  </div>
 
-  <div class="card">
-    <h2>WORK TASKS</h2>
-    <p id="counter" class="small"></p>
-    <div class="progress"><div id="bar" class="bar"></div></div>
-    <div id="checkTasks"></div>
-  </div>
+  <!-- THIS AREA IS CAPTURED AS JPG -->
+  <div id="reportArea">
 
-  <div class="card">
-    <h2>WORKER INFORMATION</h2>
-    <p id="workerDisplay"></p>
-    <p id="finishDate" class="small"></p>
-  </div>
+    <div class="card">
+      <div class="small">ELMAR TASK MANAGER</div>
+      <h2>WORK ORDER</h2>
 
-  <button class="full green no-print" onclick="window.print()">
-    PRINT / SAVE AS PDF
-  </button>
-  <p class="small" style="text-align:center">
-    Take a screenshot and send it via WhatsApp.
-  </p>
+      <h2 id="workStore"></h2>
+      <p id="workLocation" class="small"></p>
+      <p id="workInfo"></p>
+
+      <div class="small">DATE</div>
+      <strong id="workDate"></strong>
+    </div>
+
+    <div class="card">
+      <h2>WORK TASKS</h2>
+
+      <p id="counter" class="small"></p>
+
+      <div class="progress">
+        <div id="bar" class="bar"></div>
+      </div>
+
+      <div id="checkTasks"></div>
+    </div>
+
+    <div class="card">
+      <h2>WORKER INFORMATION</h2>
+
+      <p id="workerDisplay"></p>
+
+      <div class="small">REPORT DATE</div>
+      <strong id="finishDate"></strong>
+
+      <p id="completionStatus" class="small"></p>
+    </div>
+
+    <div class="status">
+      ELMAR TASK MANAGER - WORK REPORT
+    </div>
+
+  </div>
+  <!-- END REPORT AREA -->
+
+  <div class="no-print">
+
+    <button id="saveReportBtn"
+      class="full green"
+      onclick="saveWorkReport()">
+      SAVE WORK REPORT
+    </button>
+
+    <button class="full secondary"
+      onclick="window.print()">
+      PRINT / SAVE AS PDF
+    </button>
+
+    <p id="shareStatus" class="status">
+      Save your completed report and share it.
+    </p>
+
+  </div>
 </section>
 
 </main>
+
+<!-- HTML TO IMAGE LIBRARY -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
 <script>
 // ADMIN SETTINGS
@@ -210,6 +273,7 @@ function adminLogin() {
     alert("Incorrect password!");
     return;
   }
+
   show("login",false);
   show("admin",true);
 }
@@ -218,7 +282,9 @@ function adminLogin() {
 function addTask() {
   const input = document.getElementById("newTask");
   const value = input.value.trim();
+
   if(!value) return;
+
   tasks.push(value);
   input.value = "";
   renderEditor();
@@ -242,7 +308,9 @@ function removeTask(i) {
 
 // CREATE SHAREABLE LINK
 function generateLink() {
-  const store = document.getElementById("store").value.trim();
+  const store =
+    document.getElementById("store").value.trim();
+
   if(!store || !tasks.length) {
     alert("Enter a store name and at least one task.");
     return;
@@ -265,29 +333,37 @@ function generateLink() {
   url.hash = "";
   url.searchParams.set("work",encoded);
 
-  document.getElementById("result").textContent = url.href;
+  document.getElementById("result").textContent =
+    url.href;
+
   show("shareBox",true);
 }
 
 function copyLink() {
   navigator.clipboard.writeText(
     document.getElementById("result").textContent
-  ).then(()=>alert("Link copied!"));
+  ).then(()=>alert("Link copied!"))
+   .catch(()=>alert("Please copy the link manually."));
 }
 
 function shareWhatsApp() {
-  const link = document.getElementById("result").textContent;
-  window.open("https://wa.me/?text="+encodeURIComponent(
-    "Please complete this work order:\n"+link
-  ),"_blank");
+  const link =
+    document.getElementById("result").textContent;
+
+  window.open(
+    "https://wa.me/?text="+encodeURIComponent(
+      "Please complete this work order:\n"+link
+    ),"_blank"
+  );
 }
 
 // WORKER LOGIN
 function workerLogin() {
-  const name = document.getElementById("workerName").value.trim();
+  const name =
+    document.getElementById("workerName").value.trim();
 
-  // Empty name automatically becomes WORKER.
-  // Password is optional and is not checked.
+  // Password is optional.
+  // Empty worker name defaults to WORKER.
   worker = name || "WORKER";
 
   showChecklist();
@@ -298,10 +374,15 @@ function showChecklist() {
   show("worker",false);
   show("checklist",true);
 
-  document.getElementById("workStore").textContent = workData.store;
+  document.getElementById("workStore").textContent =
+    workData.store;
+
   document.getElementById("workLocation").textContent =
     "LOCATION: "+workData.location;
-  document.getElementById("workInfo").textContent = workData.info;
+
+  document.getElementById("workInfo").textContent =
+    workData.info;
+
   document.getElementById("workDate").textContent =
     new Date().toLocaleString();
 
@@ -309,24 +390,31 @@ function showChecklist() {
     "WORKER: "+worker;
 
   document.getElementById("finishDate").textContent =
-    "Opened: "+new Date().toLocaleString();
+    new Date().toLocaleString();
 
-  const container = document.getElementById("checkTasks");
+  const container =
+    document.getElementById("checkTasks");
 
-  container.innerHTML = workData.tasks.map((t,i)=>`
-    <label class="task" id="task${i}">
-      <input type="checkbox" onchange="updateProgress()">
-      <span>${escapeHTML(t)}</span>
-    </label>
-  `).join("");
+  container.innerHTML =
+    workData.tasks.map((t,i)=>`
+      <label class="task" id="task${i}">
+        <input type="checkbox"
+          onchange="updateProgress()">
+        <span>${escapeHTML(t)}</span>
+      </label>
+    `).join("");
 
   updateProgress();
 }
 
 // CHECKBOX PROGRESS
 function updateProgress() {
-  const boxes = document.querySelectorAll("#checkTasks input");
-  const done = [...boxes].filter(x=>x.checked).length;
+  const boxes =
+    document.querySelectorAll("#checkTasks input");
+
+  const done =
+    [...boxes].filter(x=>x.checked).length;
+
   const total = boxes.length;
 
   document.getElementById("counter").textContent =
@@ -339,11 +427,156 @@ function updateProgress() {
     document.getElementById("task"+i)
       .classList.toggle("done",box.checked);
   });
+
+  document.getElementById("completionStatus").textContent =
+    done === total
+      ? "ALL TASKS COMPLETED"
+      : "WORK IN PROGRESS";
+}
+
+// CREATE JPG AND SHARE
+async function saveWorkReport() {
+  const button =
+    document.getElementById("saveReportBtn");
+
+  const status =
+    document.getElementById("shareStatus");
+
+  if(typeof html2canvas === "undefined") {
+    status.textContent =
+      "Image library unavailable. Please check your internet connection.";
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "CREATING REPORT...";
+
+  try {
+    // Update report timestamp.
+    document.getElementById("finishDate").textContent =
+      new Date().toLocaleString();
+
+    // Capture report as image.
+    const element =
+      document.getElementById("reportArea");
+
+    const canvas = await html2canvas(element,{
+      scale:2,
+      backgroundColor:"#080e19",
+      useCORS:true,
+      logging:false
+    });
+
+    const blob = await new Promise(resolve =>
+      canvas.toBlob(resolve,"image/jpeg",0.95)
+    );
+
+    if(!blob) {
+      throw new Error("Image creation failed.");
+    }
+
+    const safeName =
+      workData.store.replace(/[^a-z0-9_-]/gi,"_");
+
+    const file = new File(
+      [blob],
+      "Elmar_Report_"+safeName+".jpg",
+      {type:"image/jpeg"}
+    );
+
+    // Use native sharing when supported.
+    if(navigator.share &&
+       navigator.canShare &&
+       navigator.canShare({files:[file]})) {
+
+      status.textContent =
+        "Opening your phone's sharing menu...";
+
+      await navigator.share({
+        title:"Elmar Work Report",
+        text:
+          "Work report - "+workData.store+
+          " | Worker: "+worker,
+        files:[file]
+      });
+
+      status.textContent =
+        "Sharing completed or closed.";
+
+    } else {
+      // Download JPG as fallback.
+      downloadImage(blob,file.name);
+
+      status.textContent =
+        "JPG downloaded. Please share it via WhatsApp.";
+    }
+
+  } catch(error) {
+
+    if(error.name === "AbortError") {
+      status.textContent =
+        "Sharing cancelled. You can try again.";
+    } else {
+      console.error(error);
+
+      status.textContent =
+        "Sharing unavailable. Trying JPG download...";
+
+      try {
+        const element =
+          document.getElementById("reportArea");
+
+        const canvas = await html2canvas(element,{
+          scale:2,
+          backgroundColor:"#080e19"
+        });
+
+        const blob = await new Promise(resolve =>
+          canvas.toBlob(resolve,"image/jpeg",0.95)
+        );
+
+        if(!blob) throw new Error("Image creation failed.");
+
+        const name =
+          "Elmar_Report_"+workData.id+".jpg";
+
+        downloadImage(blob,name);
+
+        status.textContent =
+          "JPG downloaded. Share it manually.";
+
+      } catch(fallbackError) {
+        status.textContent =
+          "Report creation failed. Please try again.";
+      }
+    }
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "SAVE WORK REPORT";
+  }
+}
+
+// DOWNLOAD FALLBACK
+function downloadImage(blob,filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+
+  a.href = url;
+  a.download = filename;
+
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 
 // LOAD SHARED WORK ORDER
 function loadWorkOrder() {
-  const encoded = new URLSearchParams(location.search).get("work");
+  const encoded =
+    new URLSearchParams(location.search).get("work");
+
   if(!encoded) return;
 
   try {
@@ -351,17 +584,21 @@ function loadWorkOrder() {
       escape(atob(encoded))
     ));
 
-    if(!workData.store || !Array.isArray(workData.tasks))
+    if(!workData.store ||
+       !Array.isArray(workData.tasks)) {
       throw new Error("Invalid work order");
+    }
 
     show("login",false);
     show("admin",false);
     show("worker",true);
+
   } catch(e) {
     alert("Invalid work order link.");
   }
 }
 
+// GENERAL HELPERS
 function show(id,visible) {
   document.getElementById(id).classList.toggle(
     "hidden",!visible
@@ -370,12 +607,16 @@ function show(id,visible) {
 
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g,c=>({
-    "&":"&amp;","<":"&lt;",">":"&gt;",
-    '"':"&quot;","'":"&#39;"
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
   }[c]));
 }
 
 loadWorkOrder();
 </script>
+
 </body>
 </html>
