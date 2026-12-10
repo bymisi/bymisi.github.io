@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -70,10 +69,25 @@ button:disabled {opacity:.5}
   accent-color:var(--green);
   flex-shrink:0;
 }
-.task.done span {
-  color:var(--green);
-  text-decoration:line-through;
+
+/* Worker checklist: red means pending, green means completed. */
+#checkTasks .task {
+  background:#922f38;
+  border-color:#b94a54;
 }
+#checkTasks .task span {
+  color:#ffffff;
+  text-decoration:none;
+}
+#checkTasks .task.done {
+  background:#087e4d;
+  border-color:#16c878;
+}
+#checkTasks .task.done span {
+  color:#ffffff;
+  text-decoration:none;
+}
+
 .small {font-size:12px;color:var(--muted)}
 .hidden {display:none!important}
 .progress {
@@ -105,6 +119,24 @@ button:disabled {opacity:.5}
   body {background:white;color:black}
   .card {background:white;color:black;border:1px solid #aaa}
   .task {background:white;color:black;border:1px solid #ccc}
+
+  /* Preserve task status colors in printed/PDF reports. */
+  #checkTasks .task {
+    background:#922f38 !important;
+    border-color:#b94a54 !important;
+    print-color-adjust:exact;
+    -webkit-print-color-adjust:exact;
+  }
+  #checkTasks .task.done {
+    background:#087e4d !important;
+    border-color:#16c878 !important;
+    print-color-adjust:exact;
+    -webkit-print-color-adjust:exact;
+  }
+  #checkTasks .task span {
+    color:#ffffff !important;
+    text-decoration:none !important;
+  }
   .no-print {display:none!important}
 }
 </style>
