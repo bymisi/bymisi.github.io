@@ -159,6 +159,9 @@ button:disabled {opacity:.5}
   <button class="full" onclick="adminLogin()">
     ADMIN LOGIN
   </button>
+     <p class="small">
+      Default password is 1234
+    </p>
 </section>
 
 <!-- ADMIN PANEL -->
@@ -209,12 +212,8 @@ button:disabled {opacity:.5}
   <div class="card">
     <h2>WORKER ACCESS</h2>
 
-    <label>Your name (optional)</label>
+    <label>Your name</label>
     <input id="workerName" placeholder="Enter your name">
-
-    <label>Password (optional)</label>
-    <input id="workerPass" type="password"
-      placeholder="Password not required">
 
     <button class="full green" onclick="workerLogin()">
       OPEN WORK ORDER
