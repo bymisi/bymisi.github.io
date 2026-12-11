@@ -1,0 +1,498 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080e19">
+<title>Elmar Task Manager</title>
+
+<style>
+:root {
+  --bg:#080e19;
+  --panel:#111d2e;
+  --line:#263950;
+  --blue:#1688ff;
+  --green:#16c878;
+  --text:#edf5ff;
+  --muted:#91a5bd;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;padding:16px;
+  background:var(--bg);color:var(--text);
+  font-family:Arial,sans-serif;
+}
+main {max-width:650px;margin:auto}
+header {
+  text-align:center;padding:20px 5px;
+  border-bottom:1px solid var(--line);
+  margin-bottom:20px;
+}
+header h1 {margin:0;color:#38a2ff;font-size:26px}
+header p {color:var(--muted);font-size:12px}
+.card {
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:14px;padding:17px;
+  margin-bottom:15px;
+}
+h2 {font-size:17px;margin:0 0 15px}
+label {
+  display:block;color:var(--muted);
+  font-size:12px;margin:12px 0 6px;
+}
+input,textarea {
+  width:100%;padding:13px;
+  border-radius:8px;border:1px solid var(--line);
+  background:#091321;color:white;font-size:16px;
+}
+textarea {min-height:70px;resize:vertical}
+button {
+  border:0;border-radius:9px;padding:14px;
+  font-size:15px;font-weight:bold;
+  background:var(--blue);color:white;
+  cursor:pointer;
+}
+button:active {opacity:.75}
+button:disabled {opacity:.5}
+.full {width:100%;margin-top:12px}
+.green {background:#087e4d}
+.secondary {background:#263950}
+.task {
+  display:flex;align-items:center;gap:12px;
+  padding:14px;background:#0a1726;
+  border-radius:9px;margin:9px 0;
+  border:1px solid var(--line);
+  cursor:pointer;
+  user-select:none;
+}
+.task input {
+  width:25px;height:25px;
+  accent-color:var(--green);
+  flex-shrink:0;
+  cursor:pointer;
+}
+.task.done {
+  border-color:#155e3f;
+  background:#091e17;
+}
+.task.done span {
+  color:var(--green);
+  text-decoration:line-through;
+}
+.small {font-size:12px;color:var(--muted)}
+.hidden {display:none!important}
+.progress {
+  height:9px;background:#263950;
+  border-radius:10px;overflow:hidden;
+}
+.bar {
+  height:100%;width:0;background:var(--green);
+  transition:width .2s ease;
+}
+#result {
+  overflow-wrap:anywhere;color:#55c9ff;
+}
+.status {
+  text-align:center;
+  font-size:12px;
+  color:var(--muted);
+  margin-top:12px;
+}
+.kudos {
+  margin-top:12px;
+  padding:12px 14px;
+  border-radius:10px;
+  background:#092319;
+  border:1px solid #167c50;
+  color:#7cf0b8;
+  font-size:13px;
+  line-height:1.45;
+}
+.chips {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-bottom:10px;
+}
+.chip {
+  padding:8px 12px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:bold;
+  background:#18283d;
+  color:#dcebff;
+  border:1px solid var(--line);
+}
+.chip.good {
+  background:#0b2b1e;
+  color:#86f3c0;
+  border-color:#196e49;
+}
+#workerComments {
+  min-height:110px;
+  line-height:1.5;
+}
+#reportComments {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  line-height:1.5;
+}
+@media print {
+  body {background:white;color:black}
+  .card {background:white;color:black;border:1px solid #aaa}
+  .task {background:white;color:black;border:1px solid #ccc}
+  .kudos {background:#eefaf3;color:#115e38;border:1px solid #8ad4b0}
+  .no-print {display:none!important}
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<header>
+  <h1>ELMAR TASK MANAGER</h1>
+  <p>WORK ORDER & CHECKLIST SYSTEM</p>
+</header>
+
+<!-- ADMIN LOGIN -->
+<section id="login" class="card">
+  <h2>ADMIN ACCESS</h2>
+  <label>Admin password</label>
+  <input id="adminPass" type="password"
+         placeholder="Enter password">
+  <button class="full" onclick="adminLogin()">
+    ADMIN LOGIN
+  </button>
+</section>
+
+<!-- ADMIN PANEL -->
+<section id="admin" class="hidden">
+  <div class="card">
+    <h2>CREATE WORK ORDER</h2>
+
+    <label>Store / Business name</label>
+    <input id="store" placeholder="Optional">
+
+    <label>Location</label>
+    <input id="location" placeholder="Optional">
+
+    <label>Friendly note / work instructions</label>
+    <textarea id="info"
+      placeholder="Optional..."></textarea>
+
+    <label>New task</label>
+    <div style="display:flex;gap:7px">
+      <input id="newTask" placeholder="Enter task">
+      <button type="button" onclick="addTask()">+</button>
+    </div>
+
+    <div id="taskEditor"></div>
+
+    <button type="button" class="full green" onclick="generateLink()">
+      GENERATE WORK ORDER LINK
+    </button>
+  </div>
+
+  <div id="shareBox" class="card hidden">
+    <h2>SHARE WORK ORDER</h2>
+    <p class="small">Your work order link:</p>
+    <div id="result"></div>
+
+    <button type="button" class="full" onclick="copyLink()">
+      COPY LINK
+    </button>
+
+    <button type="button" class="full green" onclick="shareWhatsApp()">
+      SHARE VIA WHATSAPP
+    </button>
+  </div>
+</section>
+
+<!-- WORKER LOGIN -->
+<section id="worker" class="hidden">
+  <div class="card">
+    <h2>WORKER ACCESS</h2>
+
+    <label>Your name (optional)</label>
+    <input id="workerName" placeholder="Optional">
+
+    <label>Password (optional)</label>
+    <input id="workerPass" type="password"
+      placeholder="Optional">
+
+    <button type="button" class="full green" onclick="workerLogin()">
+      OPEN WORK ORDER
+    </button>
+  </div>
+</section>
+
+<!-- WORKER REPORT -->
+<section id="checklist" class="hidden">
+
+  <!-- THIS AREA IS CAPTURED AS JPG -->
+  <div id="reportArea">
+
+    <div class="card">
+      <div class="small">ELMAR TASK MANAGER</div>
+      <h2>WORK ORDER</h2>
+
+      <h2 id="workStore"></h2>
+      <p id="workLocation" class="small"></p>
+      <p id="workInfo"></p>
+
+      <div class="small">DATE</div>
+      <strong id="workDate"></strong>
+    </div>
+
+    <div class="card">
+      <h2>WORK TASKS</h2>
+
+      <p id="counter" class="small"></p>
+
+      <div class="progress">
+        <div id="bar" class="bar"></div>
+      </div>
+
+      <div id="checkTasks"></div>
+
+      <div id="kudosBanner" class="kudos hidden">
+        Great job!
+      </div>
+    </div>
+
+    <!-- COMMENTS APPEAR IN REPORT ONLY WHEN ENTERED -->
+    <div id="workerCommentsReport" class="card hidden">
+      <h2>WORKER COMMENTS / ADDITIONAL INFORMATION</h2>
+      <p id="reportComments"></p>
+    </div>
+
+    <div class="card">
+      <h2>WORKER INFORMATION</h2>
+
+      <p id="workerDisplay"></p>
+
+      <div class="small">REPORT DATE</div>
+      <strong id="finishDate"></strong>
+
+      <p id="completionStatus" class="small"></p>
+    </div>
+
+    <div class="status">
+      ELMAR TASK MANAGER - WORK REPORT
+    </div>
+
+  </div>
+  <!-- END REPORT AREA -->
+
+  <div class="no-print">
+
+    <!-- WORKER COMMENTS INPUT -->
+    <div class="card">
+      <h2>YOUR COMMENTS / ADDITIONAL INFORMATION</h2>
+      <p class="small">
+        Optional: Tap a quick note or write your own observations.
+      </p>
+
+      <div class="chips">
+        <button type="button" class="chip good"
+          onclick="appendQuickNote('Went smoothly today!')">
+          + Went smoothly today!
+        </button>
+        <button type="button" class="chip good"
+          onclick="appendQuickNote('Great teamwork on site.')">
+          + Great teamwork
+        </button>
+        <button type="button" class="chip"
+          onclick="appendQuickNote('Missing material: ')">
+          + Missing material
+        </button>
+        <button type="button" class="chip"
+          onclick="appendQuickNote('Delay / waiting on site: ')">
+          + Delay / waiting
+        </button>
+      </div>
+
+      <textarea
+        id="workerComments"
+        placeholder="Optional..."
+        oninput="onWorkerInput()"></textarea>
+    </div>
+
+    <button id="saveReportBtn"
+      type="button"
+      class="full green"
+      onclick="saveWorkReport()">
+      SAVE WORK REPORT
+    </button>
+
+    <button type="button" class="full secondary"
+      onclick="window.print()">
+      PRINT / SAVE AS PDF
+    </button>
+
+    <p id="shareStatus" class="status"></p>
+
+  </div>
+</section>
+
+</main>
+
+<!-- HTML TO IMAGE LIBRARY -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<script>
+// ADMIN SETTINGS
+const ADMIN_PASSWORD = "1234";
+
+let tasks = [];
+let workData = null;
+let worker = "";
+
+// ADMIN LOGIN
+function adminLogin() {
+  if(document.getElementById("adminPass").value !== ADMIN_PASSWORD) {
+    return;
+  }
+
+  show("login",false);
+  show("admin",true);
+}
+
+// ADD TASK
+function addTask() {
+  const input = document.getElementById("newTask");
+  const value = input.value.trim();
+
+  if(!value) return;
+
+  tasks.push(value);
+  input.value = "";
+  renderEditor();
+}
+
+function renderEditor() {
+  document.getElementById("taskEditor").innerHTML =
+    tasks.map((t,i)=>`
+      <div class="task">
+        <span style="flex:1">${escapeHTML(t)}</span>
+        <button type="button" class="secondary"
+          onclick="removeTask(${i})">X</button>
+      </div>
+    `).join("");
+}
+
+function removeTask(i) {
+  tasks.splice(i,1);
+  renderEditor();
+}
+
+// CREATE SHAREABLE LINK (NO BLOCKERS)
+function generateLink() {
+  const pendingTask = document.getElementById("newTask").value.trim();
+  const listToSend = [...tasks];
+  if(pendingTask) {
+    listToSend.push(pendingTask);
+  }
+
+  workData = {
+    store: document.getElementById("store").value.trim(),
+    location: document.getElementById("location").value.trim(),
+    info: document.getElementById("info").value.trim(),
+    tasks: listToSend,
+    id: Date.now()
+  };
+
+  const encoded = btoa(unescape(
+    encodeURIComponent(JSON.stringify(workData))
+  ));
+
+  const url = new URL(location.href);
+  url.search = "";
+  url.hash = "";
+  url.searchParams.set("work",encoded);
+
+  document.getElementById("result").textContent = url.href;
+  show("shareBox",true);
+}
+
+function copyLink() {
+  const text = document.getElementById("result").textContent;
+  if(!text) return;
+  if(navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).catch(()=>{});
+  }
+}
+
+function shareWhatsApp() {
+  const link = document.getElementById("result").textContent;
+  if(!link) return;
+
+  window.open(
+    "https://wa.me/?text="+encodeURIComponent(
+      "Work order:\n"+link
+    ),"_blank"
+  );
+}
+
+// LOCAL PROGRESS STORAGE (SILENT ACCIDENT PROTECTION)
+function storageKey() {
+  return "elmar_work_progress_" + (workData?.id || "default");
+}
+
+function saveLocalProgress() {
+  if(!workData) return;
+
+  const boxes = [...document.querySelectorAll("#checkTasks input")];
+  const payload = {
+    workerName: document.getElementById("workerName").value,
+    checked: boxes.map(b => b.checked),
+    comments: document.getElementById("workerComments").value
+  };
+
+  try {
+    localStorage.setItem(storageKey(), JSON.stringify(payload));
+  } catch(e) {}
+}
+
+function loadLocalProgress() {
+  if(!workData) return null;
+
+  try {
+    const raw = localStorage.getItem(storageKey());
+    return raw ? JSON.parse(raw) : null;
+  } catch(e) {
+    return null;
+  }
+}
+
+// WORKER LOGIN
+function workerLogin() {
+  const name = document.getElementById("workerName").value.trim();
+  worker = name || "WORKER";
+  saveLocalProgress();
+  showChecklist();
+}
+
+// DISPLAY CHECKLIST
+function showChecklist() {
+  show("worker",false);
+  show("checklist",true);
+
+  const saved = loadLocalProgress();
+  const taskList = Array.isArray(workData.tasks) ? workData.tasks : [];
+
+  document.getElementById("workStore").textContent = workData.store || "";
+  document.getElementById("workLocation").textContent =
+    workData.location ? "LOCATION: "+workData.location : "";
+  document.getElementById("workInfo").textContent = workData.info || "";
+  document.getElementById("workDate").textContent = new Date().toLocaleString();
+  document.getElementById("workerDisplay").textContent = "WORKER: "+worker;
+  document.getElementById("finishDate").textContent = new Date().toLocaleString();
+
+  const container = document.getElementById("checkTasks");
+
+  container.innerHTML = taskList.map((t,i)=>{
+    const isChecked = Array.is
