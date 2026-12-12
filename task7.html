@@ -70,7 +70,6 @@ button:disabled {opacity:.5}
   flex-shrink:0;
 }
 
-/* Worker checklist: red means pending, green means completed. */
 #checkTasks .task {
   background:#922f38;
   border-color:#b94a54;
@@ -148,7 +147,6 @@ button:disabled {opacity:.5}
   .card {background:white;color:black;border:1px solid #aaa}
   .task {background:white;color:black;border:1px solid #ccc}
 
-  /* Preserve task status colors in printed/PDF reports. */
   #checkTasks .task {
     background:#922f38 !important;
     border-color:#b94a54 !important;
@@ -175,28 +173,25 @@ button:disabled {opacity:.5}
 
 <header>
   <h1>ELMAR TASK7 MANAGER<span id="godBadge" class="god-badge hidden">GOD MODE</span></h1>
-  <p>WORK ORDER & CHECKLIST SYSTEM</p>
+  <p>WORK ORDER &amp; CHECKLIST SYSTEM</p>
 </header>
 
 <!-- ADMIN LOGIN -->
 <section id="login" class="card">
   <h2>ADMIN ACCESS</h2>
-  <label>Password</label>
-  <input id="adminPass" type="password"
-         placeholder="Enter password">
-  <button class="full" onclick="adminLogin()">
-    LOGIN
-  </button>
+  <label for="adminPass">Password</label>
+  <input id="adminPass" type="password" placeholder="Enter password">
+  <button id="adminLoginBtn" class="full" type="button">LOGIN</button>
 </section>
 
 <!-- ADMIN PANEL -->
 <section id="admin" class="hidden">
   <div class="card no-print">
     <div class="row">
-      <button class="secondary" onclick="openCatalog()">
+      <button id="openCatalogBtn" class="secondary" type="button">
         TEMPLATES (<span id="catCount">0</span>)
       </button>
-      <button class="secondary" onclick="openReports()">
+      <button id="openReportsBtn" class="secondary" type="button">
         SUBMITTED REPORTS (<span id="repCount">0</span>)
       </button>
     </div>
@@ -206,29 +201,28 @@ button:disabled {opacity:.5}
     <h2>CREATE WORK ORDER</h2>
     <p id="editingInfo" class="small"></p>
 
-    <label>Store / Business name</label>
+    <label for="store">Store / Business name</label>
     <input id="store" placeholder="Store #024">
 
-    <label>Location</label>
+    <label for="location">Location</label>
     <input id="location" placeholder="City, address">
 
-    <label>Additional information</label>
-    <textarea id="info"
-      placeholder="Work instructions..."></textarea>
+    <label for="info">Additional information</label>
+    <textarea id="info" placeholder="Work instructions..."></textarea>
 
-    <label>New task</label>
+    <label for="newTask">New task</label>
     <div style="display:flex;gap:7px">
       <input id="newTask" placeholder="Enter task">
-      <button onclick="addTask()">+</button>
+      <button id="addTaskBtn" type="button">+</button>
     </div>
 
     <div id="taskEditor"></div>
 
-    <button class="full green" onclick="generateLink()">
+    <button id="generateLinkBtn" class="full green" type="button">
       GENERATE WORK ORDER LINK
     </button>
 
-    <button class="full secondary" onclick="newBlankOrder()">
+    <button id="newBlankOrderBtn" class="full secondary" type="button">
       CLEAR FORM (NEW ORDER)
     </button>
   </div>
@@ -238,11 +232,11 @@ button:disabled {opacity:.5}
     <p class="small">Your unique work order link:</p>
     <div id="result" style="margin-bottom:12px"></div>
 
-    <button class="full green" onclick="shareWhatsApp()">
+    <button id="shareWhatsAppBtn" class="full green" type="button">
       SHARE VIA WHATSAPP
     </button>
 
-    <button class="full" onclick="copyLink()">
+    <button id="copyLinkBtn" class="full" type="button">
       COPY LINK
     </button>
   </div>
@@ -255,13 +249,13 @@ button:disabled {opacity:.5}
     <p class="small" style="margin-top:-8px;margin-bottom:12px">
       Tap any template to load it, rename the project if needed, and send it again.
     </p>
-    <input id="catSearch" placeholder="Search templates..." oninput="renderCatalog()">
+    <input id="catSearch" placeholder="Search templates...">
     <div id="catList"></div>
 
-    <button class="full" onclick="newBlankOrder()">
+    <button id="catNewOrderBtn" class="full" type="button">
       + NEW BLANK ORDER
     </button>
-    <button class="full secondary" onclick="closeCatalog()">
+    <button id="closeCatalogBtn" class="full secondary" type="button">
       BACK TO EDITOR
     </button>
   </div>
@@ -272,29 +266,27 @@ button:disabled {opacity:.5}
       Templates sync automatically with Google Drive.
     </p>
     <div class="row">
-      <button class="secondary mini" onclick="exportCatalog()">EXPORT FILE</button>
-      <button class="secondary mini"
-              onclick="document.getElementById('importFile').click()">IMPORT FILE</button>
+      <button id="exportCatalogBtn" class="secondary mini" type="button">EXPORT FILE</button>
+      <button id="importCatalogBtn" class="secondary mini" type="button">IMPORT FILE</button>
     </div>
-    <input id="importFile" type="file" accept=".json,application/json"
-           class="hidden" onchange="importCatalog(this)">
-    <button class="full mini" onclick="syncNow()">SYNC NOW</button>
+    <input id="importFile" type="file" accept=".json,application/json" class="hidden">
+    <button id="syncNowBtn" class="full mini" type="button">SYNC NOW</button>
     <p id="syncStatus" class="notice"></p>
   </div>
 </section>
 
-<!-- SUBMITTED WORKER REPORTS (READ-ONLY FOR ADMIN, GOD-MODE CAN DELETE) -->
+<!-- SUBMITTED WORKER REPORTS -->
 <section id="reportsSection" class="hidden">
   <div class="card">
     <h2>SUBMITTED WORKER REPORTS</h2>
     <p id="repModeHint" class="small" style="margin-top:-8px;margin-bottom:12px"></p>
-    <input id="repSearch" placeholder="Search by store, worker, location..." oninput="renderReports()">
+    <input id="repSearch" placeholder="Search by store, worker, location...">
     <div id="repList"></div>
 
-    <button class="full mini" onclick="syncReportsNow()">REFRESH REPORTS</button>
+    <button id="syncReportsBtn" class="full mini" type="button">REFRESH REPORTS</button>
     <p id="repSyncStatus" class="notice"></p>
 
-    <button class="full secondary" onclick="closeReports()">
+    <button id="closeReportsBtn" class="full secondary" type="button">
       BACK TO EDITOR
     </button>
   </div>
@@ -305,10 +297,10 @@ button:disabled {opacity:.5}
   <div class="card">
     <h2>WORKER ACCESS</h2>
 
-    <label>Your name</label>
+    <label for="workerName">Your name</label>
     <input id="workerName" placeholder="Enter your name">
 
-    <button class="full green" onclick="workerLogin()">
+    <button id="workerLoginBtn" class="full green" type="button">
       OPEN WORK ORDER
     </button>
 
@@ -316,19 +308,17 @@ button:disabled {opacity:.5}
       No registration or password required.
     </p>
 
-    <button class="full secondary" onclick="showAdminPassword()">
+    <button id="showAdminPassBtn" class="full secondary" type="button">
       ADMIN LOGIN
     </button>
 
     <div id="linkedAdminLogin" class="hidden">
-      <label>Password</label>
-      <input id="linkedAdminPass" type="password"
-             placeholder="Enter password"
-             autocomplete="current-password">
-      <button class="full" onclick="adminLoginFromWork()">
+      <label for="linkedAdminPass">Password</label>
+      <input id="linkedAdminPass" type="password" placeholder="Enter password" autocomplete="current-password">
+      <button id="linkedAdminLoginBtn" class="full" type="button">
         OPEN EDITOR
       </button>
-      <button class="full secondary" onclick="hideAdminPassword()">
+      <button id="hideAdminPassBtn" class="full secondary" type="button">
         CANCEL
       </button>
     </div>
@@ -338,7 +328,6 @@ button:disabled {opacity:.5}
 <!-- WORKER REPORT -->
 <section id="checklist" class="hidden">
 
-  <!-- THIS AREA IS CAPTURED AS JPG -->
   <div id="reportArea">
 
     <div class="card">
@@ -365,7 +354,6 @@ button:disabled {opacity:.5}
       <div id="checkTasks"></div>
     </div>
 
-    <!-- COMMENTS APPEAR IN REPORT ONLY WHEN ENTERED -->
     <div id="workerCommentsReport" class="card hidden">
       <h2>WORKER COMMENTS / ADDITIONAL INFORMATION</h2>
       <p id="reportComments"></p>
@@ -387,30 +375,22 @@ button:disabled {opacity:.5}
     </div>
 
   </div>
-  <!-- END REPORT AREA -->
 
   <div class="no-print">
 
-    <!-- WORKER COMMENTS INPUT -->
     <div class="card">
       <h2>YOUR COMMENTS / ADDITIONAL INFORMATION</h2>
       <p class="small">
         Optional: Report missing materials, problems or other observations.
       </p>
-      <textarea
-        id="workerComments"
-        placeholder="Write your comments here..."
-        oninput="updateWorkerComments()"></textarea>
+      <textarea id="workerComments" placeholder="Write your comments here..."></textarea>
     </div>
 
-    <button id="saveReportBtn"
-      class="full green"
-      onclick="saveWorkReport()">
+    <button id="saveReportBtn" class="full green" type="button">
       SAVE WORK REPORT
     </button>
 
-    <button class="full secondary"
-      onclick="window.print()">
+    <button id="printReportBtn" class="full secondary" type="button">
       PRINT / SAVE AS PDF
     </button>
 
@@ -423,858 +403,956 @@ button:disabled {opacity:.5}
 
 </main>
 
-<!-- HTML TO IMAGE LIBRARY -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
 <script>
-// ACCESS PASSWORDS
-const ADMIN_PASSWORD = "1234";
-const GOD_PASSWORD = "198535";
-let isGodMode = false;
+(function() {
+  "use strict";
 
-let tasks = [];
-let workData = null;
-let worker = "";
+  const ADMIN_PASSWORD = "1234";
+  const GOD_PASSWORD = "198535";
+  const CATALOG_KEY = "elmarTask7_templates_v1";
+  const REPORTS_KEY = "elmarTask7_reports_v1";
+  const SYNC_URL = "https://script.google.com/macros/s/AKfycbxSg237eKyolhacRzIdCKpBSYqQa1AcVOfzPs9w0C54EGSN0tBy_wbbhKpGioyRU31q/exec";
+  const SYNC_SECRET = "ElmarTask7Kulcs";
 
-// ISOLATED TASK7 STORAGE & GOOGLE DRIVE SYNC SETTINGS (PLAINTEXT)
-const CATALOG_KEY = "elmarTask7_templates_v1";
-const REPORTS_KEY = "elmarTask7_reports_v1";
-const SYNC_URL = "https://script.google.com/macros/s/AKfycbxSg237eKyolhacRzIdCKpBSYqQa1AcVOfzPs9w0C54EGSN0tBy_wbbhKpGioyRU31q/exec";
-const SYNC_SECRET = "ElmarTask7Kulcs";
+  let isGodMode = false;
+  let tasks = [];
+  let workData = null;
+  let worker = "";
+  let catalog = [];
+  let reports = [];
+  let currentCid = null;
+  let loadedTemplateSnapshot = null;
+  let syncTimer = null;
+  let syncing = false;
+  let syncingReports = false;
 
-let catalog = [];
-let reports = [];
-let currentCid = null;
-let loadedTemplateSnapshot = null;
-let syncTimer = null;
-let syncing = false;
-let syncingReports = false;
-
-// LOGIN CHECK (1234 = ADMIN READ-ONLY REPORTS, 198535 = FULL GOD MODE)
-function checkLoginPassword(pass) {
-  const clean = String(pass || "").trim();
-  if(clean === GOD_PASSWORD) {
-    isGodMode = true;
-    show("godBadge", true);
-    return true;
-  }
-  if(clean === ADMIN_PASSWORD) {
-    isGodMode = false;
-    show("godBadge", false);
-    return true;
-  }
-  return false;
-}
-
-function adminLogin() {
-  const pass = document.getElementById("adminPass").value;
-  if(!checkLoginPassword(pass)) {
-    alert("Incorrect password!");
-    return;
+  function show(id, visible) {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle("hidden", !visible);
   }
 
-  populateAdminEditor();
-  show("login",false);
-  show("admin",true);
-  syncNow();
-  syncReportsNow();
-}
-
-function showAdminPassword() {
-  show("linkedAdminLogin",true);
-  document.getElementById("linkedAdminPass").focus();
-}
-
-function hideAdminPassword() {
-  show("linkedAdminLogin",false);
-  document.getElementById("linkedAdminPass").value = "";
-}
-
-function adminLoginFromWork() {
-  const pass = document.getElementById("linkedAdminPass").value;
-  if(!checkLoginPassword(pass)) {
-    alert("Incorrect password!");
-    return;
-  }
-
-  populateAdminEditor();
-  show("worker",false);
-  show("checklist",false);
-  show("admin",true);
-  hideAdminPassword();
-  show("shareBox",false);
-  window.scrollTo(0,0);
-  syncNow();
-  syncReportsNow();
-}
-
-function populateAdminEditor() {
-  if(!workData) return;
-
-  currentCid = workData.cid || null;
-  loadedTemplateSnapshot = {
-    store: workData.store || "",
-    location: workData.location || ""
-  };
-  updateEditingInfo();
-
-  document.getElementById("store").value = workData.store || "";
-  document.getElementById("location").value = workData.location || "";
-  document.getElementById("info").value = workData.info || "";
-  tasks = Array.isArray(workData.tasks) ? [...workData.tasks] : [];
-  renderEditor();
-  document.getElementById("newTask").value = "";
-}
-
-// ADD / REMOVE TASK IN EDITOR
-function addTask() {
-  const input = document.getElementById("newTask");
-  const value = input.value.trim();
-
-  if(!value) return;
-
-  tasks.push(value);
-  input.value = "";
-  renderEditor();
-}
-
-function renderEditor() {
-  document.getElementById("taskEditor").innerHTML =
-    tasks.map((t,i)=>`
-      <div class="task">
-        <span style="flex:1">${escapeHTML(t)}</span>
-        <button class="secondary"
-          onclick="removeTask(${i})">X</button>
-      </div>
-    `).join("");
-}
-
-function removeTask(i) {
-  tasks.splice(i,1);
-  renderEditor();
-}
-
-// CREATE SHAREABLE LINK & AUTOMATICALLY SAVE TEMPLATE
-function generateLink() {
-  const store = document.getElementById("store").value.trim();
-
-  if(!tasks.length) {
-    alert("Please add at least one task.");
-    return;
-  }
-
-  // If the admin opened a template and renamed the project/store,
-  // automatically save it as a NEW template so the old one stays intact.
-  if(currentCid && loadedTemplateSnapshot &&
-     store.toLowerCase() !== loadedTemplateSnapshot.store.toLowerCase()) {
-    currentCid = null;
-  }
-
-  saveToCatalog(true);
-
-  loadedTemplateSnapshot = {
-    store: store,
-    location: document.getElementById("location").value.trim()
-  };
-
-  workData = {
-    store,
-    location:document.getElementById("location").value.trim(),
-    info:document.getElementById("info").value.trim(),
-    tasks:tasks,
-    id:Date.now(),
-    cid:currentCid
-  };
-
-  const encoded = btoa(unescape(
-    encodeURIComponent(JSON.stringify(workData))
-  ));
-
-  const url = new URL(location.href);
-  url.search = "";
-  url.hash = "";
-  url.searchParams.set("work",encoded);
-
-  document.getElementById("result").textContent = url.href;
-  show("shareBox",true);
-  document.getElementById("shareBox").scrollIntoView({behavior:"smooth"});
-}
-
-function copyLink() {
-  navigator.clipboard.writeText(
-    document.getElementById("result").textContent
-  ).then(()=>alert("Link copied!"))
-   .catch(()=>alert("Please copy the link manually."));
-}
-
-function shareWhatsApp() {
-  const link = document.getElementById("result").textContent;
-  const msg = "Please complete this work order:
-" + link;
-  window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
-}
-
-// WORKER LOGIN & CHECKLIST
-function workerLogin() {
-  const name = document.getElementById("workerName").value.trim();
-  worker = name || "WORKER";
-  showChecklist();
-}
-
-function showChecklist() {
-  show("worker",false);
-  show("checklist",true);
-
-  document.getElementById("workStore").textContent = workData.store || "";
-  document.getElementById("workLocation").textContent =
-    workData.location ? "LOCATION: "+workData.location : "";
-  document.getElementById("workInfo").textContent = workData.info || "";
-  document.getElementById("workDate").textContent = new Date().toLocaleString();
-  document.getElementById("workerDisplay").textContent = "WORKER: "+worker;
-  document.getElementById("finishDate").textContent = new Date().toLocaleString();
-
-  document.getElementById("workerComments").value = "";
-  updateWorkerComments();
-
-  const container = document.getElementById("checkTasks");
-  container.innerHTML =
-    workData.tasks.map((t,i)=>`
-      <label class="task" id="task${i}">
-        <input type="checkbox" onchange="updateProgress()">
-        <span>${escapeHTML(t)}</span>
-      </label>
-    `).join("");
-
-  updateProgress();
-}
-
-function updateWorkerComments() {
-  const comments = document.getElementById("workerComments").value.trim();
-  const reportCard = document.getElementById("workerCommentsReport");
-  document.getElementById("reportComments").textContent = comments;
-  reportCard.classList.toggle("hidden",!comments);
-}
-
-function updateProgress() {
-  const boxes = document.querySelectorAll("#checkTasks input");
-  const done = [...boxes].filter(x=>x.checked).length;
-  const total = boxes.length;
-
-  document.getElementById("counter").textContent = `COMPLETED: ${done} / ${total}`;
-  document.getElementById("bar").style.width = (total ? done/total*100 : 0)+"%";
-
-  boxes.forEach((box,i)=>{
-    document.getElementById("task"+i).classList.toggle("done",box.checked);
-  });
-
-  document.getElementById("completionStatus").textContent =
-    done === total ? "ALL TASKS COMPLETED" : "WORK IN PROGRESS";
-}
-
-// AUTOMATICALLY LOG WORKER REPORT TO GOOGLE DRIVE
-async function submitReportToCloud() {
-  const boxes = document.querySelectorAll("#checkTasks input");
-  const taskResults = workData.tasks.map((t, i) => ({
-    text: t,
-    done: boxes[i] ? boxes[i].checked : false
-  }));
-  const doneCount = taskResults.filter(x => x.done).length;
-
-  const reportEntry = {
-    rid: Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-    submittedAt: Date.now(),
-    workId: workData.id || null,
-    store: workData.store || "(Unnamed project)",
-    location: workData.location || "",
-    info: workData.info || "",
-    worker: worker || "WORKER",
-    comments: document.getElementById("workerComments").value.trim(),
-    doneCount: doneCount,
-    totalCount: taskResults.length,
-    tasks: taskResults
-  };
-
-  // Save locally as backup first
-  reports.unshift(reportEntry);
-  persistReports();
-
-  // Send to Google Drive
-  try {
-    await fetch(SYNC_URL, {
-      method: "POST",
-      body: JSON.stringify({
-        action: "addReport",
-        secret: SYNC_SECRET,
-        report: reportEntry
-      })
+  function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, function(c) {
+      return {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[c];
     });
-  } catch (e) {
-    console.warn("Cloud report log failed:", e);
-  }
-}
-
-// CREATE JPG, LOG TO CLOUD, AND SHARE
-async function saveWorkReport() {
-  const button = document.getElementById("saveReportBtn");
-  const status = document.getElementById("shareStatus");
-
-  if(typeof html2canvas === "undefined") {
-    status.textContent = "Image library unavailable. Please check your internet connection.";
-    return;
   }
 
-  button.disabled = true;
-  button.textContent = "SAVING & CREATING REPORT...";
+  function checkLoginPassword(pass) {
+    const clean = String(pass || "").trim();
+    if (clean === GOD_PASSWORD) {
+      isGodMode = true;
+      show("godBadge", true);
+      return true;
+    }
+    if (clean === ADMIN_PASSWORD) {
+      isGodMode = false;
+      show("godBadge", false);
+      return true;
+    }
+    return false;
+  }
 
-  try {
-    updateWorkerComments();
+  function adminLogin() {
+    const passEl = document.getElementById("adminPass");
+    const pass = passEl ? passEl.value : "";
+    if (!checkLoginPassword(pass)) {
+      alert("Incorrect password!");
+      return;
+    }
+
+    populateAdminEditor();
+    show("login", false);
+    show("admin", true);
+    syncNow();
+    syncReportsNow();
+  }
+
+  function showAdminPassword() {
+    show("linkedAdminLogin", true);
+    const inp = document.getElementById("linkedAdminPass");
+    if (inp) inp.focus();
+  }
+
+  function hideAdminPassword() {
+    show("linkedAdminLogin", false);
+    const inp = document.getElementById("linkedAdminPass");
+    if (inp) inp.value = "";
+  }
+
+  function adminLoginFromWork() {
+    const passEl = document.getElementById("linkedAdminPass");
+    const pass = passEl ? passEl.value : "";
+    if (!checkLoginPassword(pass)) {
+      alert("Incorrect password!");
+      return;
+    }
+
+    populateAdminEditor();
+    show("worker", false);
+    show("checklist", false);
+    show("admin", true);
+    hideAdminPassword();
+    show("shareBox", false);
+    window.scrollTo(0, 0);
+    syncNow();
+    syncReportsNow();
+  }
+
+  function populateAdminEditor() {
+    if (!workData) return;
+
+    currentCid = workData.cid || null;
+    loadedTemplateSnapshot = {
+      store: workData.store || "",
+      location: workData.location || ""
+    };
+    updateEditingInfo();
+
+    document.getElementById("store").value = workData.store || "";
+    document.getElementById("location").value = workData.location || "";
+    document.getElementById("info").value = workData.info || "";
+    tasks = Array.isArray(workData.tasks) ? tasks.slice.call(workData.tasks) : [];
+    renderEditor();
+    document.getElementById("newTask").value = "";
+  }
+
+  function addTask() {
+    const input = document.getElementById("newTask");
+    const value = input.value.trim();
+    if (!value) return;
+    tasks.push(value);
+    input.value = "";
+    renderEditor();
+  }
+
+  function renderEditor() {
+    const container = document.getElementById("taskEditor");
+    container.innerHTML = tasks.map(function(t, i) {
+      return (
+        '<div class="task">' +
+          '<span style="flex:1">' + escapeHTML(t) + '</span>' +
+          '<button class="secondary remove-task-btn" data-index="' + i + '" type="button">X</button>' +
+        '</div>'
+      );
+    }).join("");
+  }
+
+  function removeTask(i) {
+    tasks.splice(i, 1);
+    renderEditor();
+  }
+
+  function generateLink() {
+    const store = document.getElementById("store").value.trim();
+    if (!tasks.length) {
+      alert("Please add at least one task.");
+      return;
+    }
+
+    if (
+      currentCid &&
+      loadedTemplateSnapshot &&
+      store.toLowerCase() !== loadedTemplateSnapshot.store.toLowerCase()
+    ) {
+      currentCid = null;
+    }
+
+    saveToCatalog(true);
+
+    loadedTemplateSnapshot = {
+      store: store,
+      location: document.getElementById("location").value.trim()
+    };
+
+    workData = {
+      store: store,
+      location: document.getElementById("location").value.trim(),
+      info: document.getElementById("info").value.trim(),
+      tasks: tasks.slice(),
+      id: Date.now(),
+      cid: currentCid
+    };
+
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(workData))));
+    const url = new URL(location.href);
+    url.search = "";
+    url.hash = "";
+    url.searchParams.set("work", encoded);
+
+    document.getElementById("result").textContent = url.href;
+    show("shareBox", true);
+    document.getElementById("shareBox").scrollIntoView({ behavior: "smooth" });
+  }
+
+  function copyLink() {
+    const text = document.getElementById("result").textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function() {
+        alert("Link copied!");
+      }).catch(function() {
+        alert("Please copy the link manually.");
+      });
+    } else {
+      alert("Please copy the link manually.");
+    }
+  }
+
+  function shareWhatsApp() {
+    const link = document.getElementById("result").textContent;
+    const msg = "Please complete this work order:\n" + link;
+    window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
+  }
+
+  function workerLogin() {
+    const name = document.getElementById("workerName").value.trim();
+    worker = name || "WORKER";
+    showChecklist();
+  }
+
+  function showChecklist() {
+    show("worker", false);
+    show("checklist", true);
+
+    document.getElementById("workStore").textContent = workData.store || "";
+    document.getElementById("workLocation").textContent =
+      workData.location ? "LOCATION: " + workData.location : "";
+    document.getElementById("workInfo").textContent = workData.info || "";
+    document.getElementById("workDate").textContent = new Date().toLocaleString();
+    document.getElementById("workerDisplay").textContent = "WORKER: " + worker;
     document.getElementById("finishDate").textContent = new Date().toLocaleString();
 
-    // Automatically log the plaintext report to Google Drive
-    submitReportToCloud();
+    document.getElementById("workerComments").value = "";
+    updateWorkerComments();
 
-    const element = document.getElementById("reportArea");
-    const canvas = await html2canvas(element,{
-      scale:2,
-      backgroundColor:"#080e19",
-      useCORS:true,
-      logging:false
+    const container = document.getElementById("checkTasks");
+    container.innerHTML = workData.tasks.map(function(t, i) {
+      return (
+        '<label class="task" id="task' + i + '">' +
+          '<input type="checkbox" class="task-check">' +
+          '<span>' + escapeHTML(t) + '</span>' +
+        '</label>'
+      );
+    }).join("");
+
+    updateProgress();
+  }
+
+  function updateWorkerComments() {
+    const comments = document.getElementById("workerComments").value.trim();
+    const reportCard = document.getElementById("workerCommentsReport");
+    document.getElementById("reportComments").textContent = comments;
+    reportCard.classList.toggle("hidden", !comments);
+  }
+
+  function updateProgress() {
+    const boxes = document.querySelectorAll("#checkTasks input.task-check");
+    const arr = Array.prototype.slice.call(boxes);
+    const done = arr.filter(function(x) { return x.checked; }).length;
+    const total = arr.length;
+
+    document.getElementById("counter").textContent = "COMPLETED: " + done + " / " + total;
+    document.getElementById("bar").style.width = (total ? (done / total) * 100 : 0) + "%";
+
+    arr.forEach(function(box, i) {
+      const row = document.getElementById("task" + i);
+      if (row) row.classList.toggle("done", box.checked);
     });
 
-    const blob = await new Promise(resolve =>
-      canvas.toBlob(resolve,"image/jpeg",0.95)
-    );
+    document.getElementById("completionStatus").textContent =
+      done === total ? "ALL TASKS COMPLETED" : "WORK IN PROGRESS";
+  }
 
-    if(!blob) throw new Error("Image creation failed.");
+  async function submitReportToCloud() {
+    const boxes = document.querySelectorAll("#checkTasks input.task-check");
+    const taskResults = workData.tasks.map(function(t, i) {
+      return {
+        text: t,
+        done: boxes[i] ? boxes[i].checked : false
+      };
+    });
+    const doneCount = taskResults.filter(function(x) { return x.done; }).length;
 
-    const safeName = (workData.store || "Work_Order").replace(/[^a-z0-9_-]/gi,"_");
-    const file = new File([blob],"Elmar_Task7_Report_"+safeName+".jpg",{type:"image/jpeg"});
+    const reportEntry = {
+      rid: Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      submittedAt: Date.now(),
+      workId: workData.id || null,
+      store: workData.store || "(Unnamed project)",
+      location: workData.location || "",
+      info: workData.info || "",
+      worker: worker || "WORKER",
+      comments: document.getElementById("workerComments").value.trim(),
+      doneCount: doneCount,
+      totalCount: taskResults.length,
+      tasks: taskResults
+    };
 
-    if(navigator.share && navigator.canShare && navigator.canShare({files:[file]})) {
-      status.textContent = "Opening your phone's sharing menu...";
-      await navigator.share({
-        title:"Elmar Work Report",
-        text:"Work report - "+(workData.store || "Work Order")+" | Worker: "+worker,
-        files:[file]
+    reports.unshift(reportEntry);
+    persistReports();
+
+    try {
+      await fetch(SYNC_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "addReport",
+          secret: SYNC_SECRET,
+          report: reportEntry
+        })
       });
-      status.textContent = "Report logged and shared.";
-    } else {
-      downloadImage(blob,file.name);
-      status.textContent = "Report logged & JPG downloaded. Please share it via WhatsApp.";
+    } catch (e) {
+      console.warn("Cloud report log failed:", e);
+    }
+  }
+
+  function downloadImage(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function() { URL.revokeObjectURL(url); }, 30000);
+  }
+
+  async function saveWorkReport() {
+    const button = document.getElementById("saveReportBtn");
+    const status = document.getElementById("shareStatus");
+
+    if (typeof html2canvas === "undefined") {
+      status.textContent = "Image library unavailable. Please check your internet connection.";
+      return;
     }
 
-  } catch(error) {
-    if(error.name === "AbortError") {
-      status.textContent = "Sharing cancelled, but report was saved.";
-    } else {
-      console.error(error);
-      status.textContent = "Sharing unavailable. Trying JPG download...";
-      try {
-        const element = document.getElementById("reportArea");
-        const canvas = await html2canvas(element,{scale:2,backgroundColor:"#080e19"});
-        const blob = await new Promise(resolve => canvas.toBlob(resolve,"image/jpeg",0.95));
-        if(!blob) throw new Error("Image creation failed.");
-        downloadImage(blob,"Elmar_Task7_Report_"+(workData.id || Date.now())+".jpg");
-        status.textContent = "JPG downloaded. Share it manually.";
-      } catch(fallbackError) {
-        status.textContent = "Report creation failed. Please try again.";
+    button.disabled = true;
+    button.textContent = "SAVING & CREATING REPORT...";
+
+    try {
+      updateWorkerComments();
+      document.getElementById("finishDate").textContent = new Date().toLocaleString();
+
+      submitReportToCloud();
+
+      const element = document.getElementById("reportArea");
+      const canvas = await html2canvas(element, {
+        scale: 2,
+        backgroundColor: "#080e19",
+        useCORS: true,
+        logging: false
+      });
+
+      const blob = await new Promise(function(resolve) {
+        canvas.toBlob(resolve, "image/jpeg", 0.95);
+      });
+
+      if (!blob) throw new Error("Image creation failed.");
+
+      const safeName = (workData.store || "Work_Order").replace(/[^a-z0-9_-]/gi, "_");
+      const file = new File([blob], "Elmar_Task7_Report_" + safeName + ".jpg", { type: "image/jpeg" });
+
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        status.textContent = "Opening your phone's sharing menu...";
+        await navigator.share({
+          title: "Elmar Work Report",
+          text: "Work report - " + (workData.store || "Work Order") + " | Worker: " + worker,
+          files: [file]
+        });
+        status.textContent = "Report logged and shared.";
+      } else {
+        downloadImage(blob, file.name);
+        status.textContent = "Report logged & JPG downloaded. Please share it via WhatsApp.";
       }
+    } catch (error) {
+      if (error && error.name === "AbortError") {
+        status.textContent = "Sharing cancelled, but report was saved.";
+      } else {
+        console.error(error);
+        status.textContent = "Sharing unavailable. Trying JPG download...";
+        try {
+          const element = document.getElementById("reportArea");
+          const canvas = await html2canvas(element, { scale: 2, backgroundColor: "#080e19" });
+          const blob = await new Promise(function(resolve) {
+            canvas.toBlob(resolve, "image/jpeg", 0.95);
+          });
+          if (!blob) throw new Error("Image creation failed.");
+          downloadImage(blob, "Elmar_Task7_Report_" + (workData.id || Date.now()) + ".jpg");
+          status.textContent = "JPG downloaded. Share it manually.";
+        } catch (fallbackError) {
+          status.textContent = "Report creation failed. Please try again.";
+        }
+      }
+    } finally {
+      button.disabled = false;
+      button.textContent = "SAVE WORK REPORT";
     }
-  } finally {
-    button.disabled = false;
-    button.textContent = "SAVE WORK REPORT";
   }
-}
 
-function downloadImage(blob,filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),30000);
-}
+  function loadWorkOrder() {
+    const encoded = new URLSearchParams(location.search).get("work");
+    if (!encoded) return;
 
-function loadWorkOrder() {
-  const encoded = new URLSearchParams(location.search).get("work");
-  if(!encoded) return;
+    try {
+      workData = JSON.parse(decodeURIComponent(escape(atob(encoded))));
+      if (!workData || !Array.isArray(workData.tasks) || workData.tasks.length === 0) {
+        throw new Error("Invalid work order");
+      }
+      workData.store = workData.store || "";
+      workData.location = workData.location || "";
+      workData.info = workData.info || "";
 
-  try {
-    workData = JSON.parse(decodeURIComponent(escape(atob(encoded))));
-    if(!workData || !Array.isArray(workData.tasks) || workData.tasks.length === 0) {
-      throw new Error("Invalid work order");
+      show("login", false);
+      show("admin", false);
+      show("checklist", false);
+      show("worker", true);
+      show("linkedAdminLogin", false);
+    } catch (e) {
+      alert("Invalid work order link.");
     }
-    workData.store = workData.store || "";
-    workData.location = workData.location || "";
-    workData.info = workData.info || "";
-
-    show("login",false);
-    show("admin",false);
-    show("checklist",false);
-    show("worker",true);
-    show("linkedAdminLogin",false);
-  } catch(e) {
-    alert("Invalid work order link.");
-  }
-}
-
-function show(id,visible) {
-  document.getElementById(id).classList.toggle("hidden",!visible);
-}
-
-function escapeHTML(value) {
-  return String(value).replace(/[&<>"']/g,c=>({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#39;"
-  }[c]));
-}
-
-// ===================== TEMPLATE CATALOG =====================
-
-function loadCatalog() {
-  try {
-    const raw = localStorage.getItem(CATALOG_KEY);
-    catalog = raw ? JSON.parse(raw) : [];
-    if(!Array.isArray(catalog)) catalog = [];
-  } catch(e) {
-    catalog = [];
-  }
-  updateCatCount();
-}
-
-function persistCatalog() {
-  try {
-    localStorage.setItem(CATALOG_KEY,JSON.stringify(catalog));
-  } catch(e) {}
-  updateCatCount();
-}
-
-function liveEntries() {
-  return catalog.filter(x=>!x.deleted);
-}
-
-function updateCatCount() {
-  const el = document.getElementById("catCount");
-  if(el) el.textContent = liveEntries().length;
-}
-
-function updateEditingInfo() {
-  const el = document.getElementById("editingInfo");
-  if(!el) return;
-  const entry = currentCid
-    ? catalog.find(x=>x.cid===currentCid && !x.deleted)
-    : null;
-  el.textContent = entry
-    ? "Template loaded: " + (entry.store || "(unnamed)") + " (renaming creates a new entry; keeping the name updates it)"
-    : "New work order (automatically saved to templates when you generate the link)";
-}
-
-function saveToCatalog(countAsSent) {
-  const now = Date.now();
-  const data = {
-    store:document.getElementById("store").value.trim(),
-    location:document.getElementById("location").value.trim(),
-    info:document.getElementById("info").value.trim(),
-    tasks:[...tasks]
-  };
-
-  let entry = currentCid
-    ? catalog.find(x=>x.cid===currentCid)
-    : null;
-
-  if(entry) {
-    const sent = entry.deleted ? 0 : (entry.sent || 0);
-    const lastSent = entry.deleted ? null : (entry.lastSent || null);
-    const created = entry.created || now;
-    Object.keys(entry).forEach(k=>delete entry[k]);
-    Object.assign(entry,data,{
-      cid:currentCid,
-      created:created,
-      updated:now,
-      sent:sent + (countAsSent ? 1 : 0),
-      lastSent:countAsSent ? now : lastSent
-    });
-  } else {
-    currentCid = now;
-    catalog.push(Object.assign({
-      cid:currentCid,
-      created:now,
-      updated:now,
-      sent:countAsSent ? 1 : 0,
-      lastSent:countAsSent ? now : null
-    },data));
   }
 
-  persistCatalog();
-  updateEditingInfo();
-  scheduleSync();
-}
-
-function newBlankOrder() {
-  currentCid = null;
-  loadedTemplateSnapshot = null;
-  tasks = [];
-  document.getElementById("store").value = "";
-  document.getElementById("location").value = "";
-  document.getElementById("info").value = "";
-  document.getElementById("newTask").value = "";
-  renderEditor();
-  show("shareBox",false);
-  updateEditingInfo();
-  closeCatalog();
-  window.scrollTo(0,0);
-}
-
-function openCatalog() {
-  show("admin",false);
-  show("reportsSection",false);
-  show("catalog",true);
-  renderCatalog();
-  window.scrollTo(0,0);
-  syncNow();
-}
-
-function closeCatalog() {
-  show("catalog",false);
-  show("admin",true);
-  window.scrollTo(0,0);
-}
-
-function formatDate(ts) {
-  return ts ? new Date(ts).toLocaleDateString() : "-";
-}
-
-function formatDateTime(ts) {
-  return ts ? new Date(ts).toLocaleString() : "-";
-}
-
-function renderCatalog() {
-  const q = (document.getElementById("catSearch").value || "").trim().toLowerCase();
-
-  const items = liveEntries()
-    .filter(x=>!q || (
-      (x.store||"")+" "+(x.location||"")+" "+(x.info||"")+" "+
-      (x.tasks||[]).join(" ")
-    ).toLowerCase().includes(q))
-    .sort((a,b)=>(b.updated||0)-(a.updated||0));
-
-  const list = document.getElementById("catList");
-
-  if(!items.length) {
-    list.innerHTML = '<p class="small">' +
-      (q ? "No matching templates." :
-           "No templates yet. Every work order you generate is saved here automatically.") +
-      '</p>';
-    return;
+  function loadCatalog() {
+    try {
+      const raw = localStorage.getItem(CATALOG_KEY);
+      catalog = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(catalog)) catalog = [];
+    } catch (e) {
+      catalog = [];
+    }
+    updateCatCount();
   }
 
-  list.innerHTML = items.map(x=>`
-    <div class="cat-item">
-      <div class="title">${escapeHTML(x.store || "(unnamed)")}</div>
-      <div class="small meta">
-        ${escapeHTML(x.location || "")}${x.location ? " | " : ""}
-        ${(x.tasks||[]).length} tasks |
-        updated ${formatDate(x.updated)} |
-        sent ${x.sent || 0}x${x.lastSent ? " (last "+formatDate(x.lastSent)+")" : ""}
-      </div>
-      <div class="row">
-        <button class="mini" onclick="sendFromCatalog(${x.cid})">SEND</button>
-        <button class="secondary mini" onclick="editFromCatalog(${x.cid})">USE / EDIT</button>
-        <button class="danger mini" onclick="deleteFromCatalog(${x.cid})">DELETE</button>
-      </div>
-    </div>
-  `).join("");
-}
-
-function loadIntoEditor(cid) {
-  const entry = catalog.find(x=>x.cid===cid && !x.deleted);
-  if(!entry) return false;
-
-  currentCid = cid;
-  loadedTemplateSnapshot = {
-    store: entry.store || "",
-    location: entry.location || ""
-  };
-  tasks = Array.isArray(entry.tasks) ? [...entry.tasks] : [];
-  document.getElementById("store").value = entry.store || "";
-  document.getElementById("location").value = entry.location || "";
-  document.getElementById("info").value = entry.info || "";
-  document.getElementById("newTask").value = "";
-  renderEditor();
-  show("shareBox",false);
-  updateEditingInfo();
-  return true;
-}
-
-function editFromCatalog(cid) {
-  if(!loadIntoEditor(cid)) return;
-  closeCatalog();
-}
-
-function sendFromCatalog(cid) {
-  if(!loadIntoEditor(cid)) return;
-  generateLink();
-  closeCatalog();
-}
-
-function deleteFromCatalog(cid) {
-  const entry = catalog.find(x=>x.cid===cid && !x.deleted);
-  if(!entry) return;
-
-  if(!confirm('Delete "' + (entry.store || "(unnamed)") + '" from templates?')) {
-    return;
+  function persistCatalog() {
+    try {
+      localStorage.setItem(CATALOG_KEY, JSON.stringify(catalog));
+    } catch (e) {}
+    updateCatCount();
   }
 
-  const i = catalog.indexOf(entry);
-  catalog[i] = {cid:cid,deleted:true,updated:Date.now()};
-  if(currentCid === cid) {
+  function liveEntries() {
+    return catalog.filter(function(x) { return !x.deleted; });
+  }
+
+  function updateCatCount() {
+    const el = document.getElementById("catCount");
+    if (el) el.textContent = liveEntries().length;
+  }
+
+  function updateEditingInfo() {
+    const el = document.getElementById("editingInfo");
+    if (!el) return;
+    const entry = currentCid
+      ? catalog.find(function(x) { return x.cid === currentCid && !x.deleted; })
+      : null;
+    el.textContent = entry
+      ? "Template loaded: " + (entry.store || "(unnamed)") + " (renaming creates a new entry; keeping the name updates it)"
+      : "New work order (automatically saved to templates when you generate the link)";
+  }
+
+  function saveToCatalog(countAsSent) {
+    const now = Date.now();
+    const data = {
+      store: document.getElementById("store").value.trim(),
+      location: document.getElementById("location").value.trim(),
+      info: document.getElementById("info").value.trim(),
+      tasks: tasks.slice()
+    };
+
+    let entry = currentCid
+      ? catalog.find(function(x) { return x.cid === currentCid; })
+      : null;
+
+    if (entry) {
+      const sent = entry.deleted ? 0 : (entry.sent || 0);
+      const lastSent = entry.deleted ? null : (entry.lastSent || null);
+      const created = entry.created || now;
+      Object.keys(entry).forEach(function(k) { delete entry[k]; });
+      Object.assign(entry, data, {
+        cid: currentCid,
+        created: created,
+        updated: now,
+        sent: sent + (countAsSent ? 1 : 0),
+        lastSent: countAsSent ? now : lastSent
+      });
+    } else {
+      currentCid = now;
+      catalog.push(Object.assign({
+        cid: currentCid,
+        created: now,
+        updated: now,
+        sent: countAsSent ? 1 : 0,
+        lastSent: countAsSent ? now : null
+      }, data));
+    }
+
+    persistCatalog();
+    updateEditingInfo();
+    scheduleSync();
+  }
+
+  function newBlankOrder() {
     currentCid = null;
     loadedTemplateSnapshot = null;
+    tasks = [];
+    document.getElementById("store").value = "";
+    document.getElementById("location").value = "";
+    document.getElementById("info").value = "";
+    document.getElementById("newTask").value = "";
+    renderEditor();
+    show("shareBox", false);
+    updateEditingInfo();
+    closeCatalog();
+    window.scrollTo(0, 0);
   }
 
-  persistCatalog();
-  updateEditingInfo();
-  renderCatalog();
-  scheduleSync();
-}
+  function openCatalog() {
+    show("admin", false);
+    show("reportsSection", false);
+    show("catalog", true);
+    renderCatalog();
+    window.scrollTo(0, 0);
+    syncNow();
+  }
 
-function exportCatalog() {
-  const blob = new Blob([JSON.stringify(catalog,null,2)],{type:"application/json"});
-  const stamp = new Date().toISOString().slice(0,10);
-  downloadImage(blob,"elmar_task7_templates_"+stamp+".json");
-}
+  function closeCatalog() {
+    show("catalog", false);
+    show("admin", true);
+    window.scrollTo(0, 0);
+  }
 
-function importCatalog(input) {
-  const file = input.files && input.files[0];
-  if(!file) return;
+  function formatDate(ts) {
+    return ts ? new Date(ts).toLocaleDateString() : "-";
+  }
 
-  const reader = new FileReader();
-  reader.onload = () => {
+  function formatDateTime(ts) {
+    return ts ? new Date(ts).toLocaleString() : "-";
+  }
+
+  function renderCatalog() {
+    const q = (document.getElementById("catSearch").value || "").trim().toLowerCase();
+
+    const items = liveEntries()
+      .filter(function(x) {
+        return !q || (
+          (x.store || "") + " " +
+          (x.location || "") + " " +
+          (x.info || "") + " " +
+          (x.tasks || []).join(" ")
+        ).toLowerCase().indexOf(q) !== -1;
+      })
+      .sort(function(a, b) { return (b.updated || 0) - (a.updated || 0); });
+
+    const list = document.getElementById("catList");
+
+    if (!items.length) {
+      list.innerHTML = '<p class="small">' +
+        (q ? "No matching templates." :
+             "No templates yet. Every work order you generate is saved here automatically.") +
+        '</p>';
+      return;
+    }
+
+    list.innerHTML = items.map(function(x) {
+      return (
+        '<div class="cat-item">' +
+          '<div class="title">' + escapeHTML(x.store || "(unnamed)") + '</div>' +
+          '<div class="small meta">' +
+            escapeHTML(x.location || "") + (x.location ? " | " : "") +
+            (x.tasks || []).length + ' tasks | ' +
+            'updated ' + formatDate(x.updated) + ' | ' +
+            'sent ' + (x.sent || 0) + 'x' + (x.lastSent ? " (last " + formatDate(x.lastSent) + ")" : "") +
+          '</div>' +
+          '<div class="row">' +
+            '<button class="mini cat-send-btn" data-cid="' + x.cid + '" type="button">SEND</button>' +
+            '<button class="secondary mini cat-edit-btn" data-cid="' + x.cid + '" type="button">USE / EDIT</button>' +
+            '<button class="danger mini cat-del-btn" data-cid="' + x.cid + '" type="button">DELETE</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join("");
+  }
+
+  function loadIntoEditor(cid) {
+    const entry = catalog.find(function(x) { return x.cid === cid && !x.deleted; });
+    if (!entry) return false;
+
+    currentCid = cid;
+    loadedTemplateSnapshot = {
+      store: entry.store || "",
+      location: entry.location || ""
+    };
+    tasks = Array.isArray(entry.tasks) ? entry.tasks.slice() : [];
+    document.getElementById("store").value = entry.store || "";
+    document.getElementById("location").value = entry.location || "";
+    document.getElementById("info").value = entry.info || "";
+    document.getElementById("newTask").value = "";
+    renderEditor();
+    show("shareBox", false);
+    updateEditingInfo();
+    return true;
+  }
+
+  function editFromCatalog(cid) {
+    if (!loadIntoEditor(cid)) return;
+    closeCatalog();
+  }
+
+  function sendFromCatalog(cid) {
+    if (!loadIntoEditor(cid)) return;
+    generateLink();
+    closeCatalog();
+  }
+
+  function deleteFromCatalog(cid) {
+    const entry = catalog.find(function(x) { return x.cid === cid && !x.deleted; });
+    if (!entry) return;
+
+    if (!confirm('Delete "' + (entry.store || "(unnamed)") + '" from templates?')) {
+      return;
+    }
+
+    const i = catalog.indexOf(entry);
+    catalog[i] = { cid: cid, deleted: true, updated: Date.now() };
+    if (currentCid === cid) {
+      currentCid = null;
+      loadedTemplateSnapshot = null;
+    }
+
+    persistCatalog();
+    updateEditingInfo();
+    renderCatalog();
+    scheduleSync();
+  }
+
+  function exportCatalog() {
+    const blob = new Blob([JSON.stringify(catalog, null, 2)], { type: "application/json" });
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadImage(blob, "elmar_task7_templates_" + stamp + ".json");
+  }
+
+  function importCatalog(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function() {
+      try {
+        const incoming = JSON.parse(reader.result);
+        if (!Array.isArray(incoming)) throw new Error("Invalid template file.");
+        const valid = incoming.filter(function(x) {
+          return x && x.cid && (x.deleted || Array.isArray(x.tasks));
+        });
+        catalog = mergeCatalogs(catalog, valid);
+        persistCatalog();
+        renderCatalog();
+        scheduleSync();
+        alert("Imported " + valid.length + " templates.");
+      } catch (e) {
+        alert("Import failed: " + e.message);
+      }
+      input.value = "";
+    };
+    reader.readAsText(file);
+  }
+
+  function loadReportsLocal() {
     try {
-      const incoming = JSON.parse(reader.result);
-      if(!Array.isArray(incoming)) throw new Error("Invalid template file.");
-      const valid = incoming.filter(x=>x && x.cid && (x.deleted || Array.isArray(x.tasks)));
-      catalog = mergeCatalogs(catalog,valid);
+      const raw = localStorage.getItem(REPORTS_KEY);
+      reports = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(reports)) reports = [];
+    } catch (e) {
+      reports = [];
+    }
+    updateRepCount();
+  }
+
+  function persistReports() {
+    try {
+      localStorage.setItem(REPORTS_KEY, JSON.stringify(reports));
+    } catch (e) {}
+    updateRepCount();
+  }
+
+  function updateRepCount() {
+    const el = document.getElementById("repCount");
+    if (el) el.textContent = reports.length;
+  }
+
+  function openReports() {
+    show("admin", false);
+    show("catalog", false);
+    show("reportsSection", true);
+
+    document.getElementById("repModeHint").textContent = isGodMode
+      ? "GOD MODE ACTIVE: Read all worker reports and delete any entry directly."
+      : "Read-only report archive: You can read worker submissions, but editing or deleting is disabled.";
+
+    renderReports();
+    window.scrollTo(0, 0);
+    syncReportsNow();
+  }
+
+  function closeReports() {
+    show("reportsSection", false);
+    show("admin", true);
+    window.scrollTo(0, 0);
+  }
+
+  function renderReports() {
+    const q = (document.getElementById("repSearch").value || "").trim().toLowerCase();
+
+    const items = reports.slice()
+      .filter(function(r) {
+        return !q || (
+          (r.store || "") + " " +
+          (r.worker || "") + " " +
+          (r.location || "") + " " +
+          (r.comments || "") + " " +
+          (r.tasks || []).map(function(t) { return t.text; }).join(" ")
+        ).toLowerCase().indexOf(q) !== -1;
+      })
+      .sort(function(a, b) { return (b.submittedAt || 0) - (a.submittedAt || 0); });
+
+    const list = document.getElementById("repList");
+
+    if (!items.length) {
+      list.innerHTML = '<p class="small">' +
+        (q ? "No matching reports." : "No worker reports submitted yet.") +
+        '</p>';
+      return;
+    }
+
+    list.innerHTML = items.map(function(r) {
+      const taskHtml = (r.tasks || []).map(function(t) {
+        return '<li class="' + (t.done ? "done" : "pending") + '">' +
+          (t.done ? "✓" : "✗") + " " + escapeHTML(t.text) + '</li>';
+      }).join("");
+
+      const commentHtml = r.comments
+        ? '<div class="rep-comment"><strong>Worker note:</strong> ' + escapeHTML(r.comments) + '</div>'
+        : "";
+
+      const deleteBtn = isGodMode
+        ? '<button class="danger mini full rep-del-btn" data-rid="' + escapeHTML(r.rid) + '" style="margin-top:10px" type="button">DELETE REPORT (GOD MODE)</button>'
+        : "";
+
+      return (
+        '<div class="cat-item">' +
+          '<div class="title">' + escapeHTML(r.store || "(Unnamed project)") + '</div>' +
+          '<div class="small meta">' +
+            'Worker: <strong>' + escapeHTML(r.worker || "WORKER") + '</strong> | ' +
+            escapeHTML(r.location || "") + (r.location ? " | " : "") +
+            formatDateTime(r.submittedAt) + ' | ' +
+            'Completed: <strong>' + (r.doneCount || 0) + ' / ' + (r.totalCount || 0) + '</strong>' +
+          '</div>' +
+          '<ul class="rep-tasks">' + taskHtml + '</ul>' +
+          commentHtml +
+          deleteBtn +
+        '</div>'
+      );
+    }).join("");
+  }
+
+  async function deleteReport(rid) {
+    if (!isGodMode) return;
+    if (!confirm("Permanently delete this worker report?")) return;
+
+    reports = reports.filter(function(r) { return String(r.rid) !== String(rid); });
+    persistReports();
+    renderReports();
+
+    try {
+      document.getElementById("repSyncStatus").textContent = "Deleting from Google Drive...";
+      const res = await fetch(SYNC_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "deleteReport",
+          secret: SYNC_SECRET,
+          rid: rid
+        })
+      });
+      const j = await res.json();
+      if (!j.ok) throw new Error(j.error || "Server error");
+      document.getElementById("repSyncStatus").textContent = "Deleted & synced at " + new Date().toLocaleTimeString() + ".";
+    } catch (e) {
+      document.getElementById("repSyncStatus").textContent = "Delete sync error: " + e.message;
+    }
+  }
+
+  async function syncReportsNow() {
+    if (syncingReports) return;
+    syncingReports = true;
+    const st = document.getElementById("repSyncStatus");
+    if (st) st.textContent = "Loading reports from Google Drive...";
+
+    try {
+      const r = await fetch(SYNC_URL + "?action=getReports&secret=" + encodeURIComponent(SYNC_SECRET));
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.error || "Server error");
+
+      if (Array.isArray(j.data)) {
+        reports = j.data;
+        persistReports();
+        renderReports();
+      }
+      if (st) st.textContent = "Reports synced at " + new Date().toLocaleTimeString() + ".";
+    } catch (e) {
+      if (st) st.textContent = "Sync failed: " + e.message;
+    } finally {
+      syncingReports = false;
+    }
+  }
+
+  function setSyncStatus(text) {
+    const el = document.getElementById("syncStatus");
+    if (el) el.textContent = text;
+  }
+
+  function mergeCatalogs(a, b) {
+    const map = new Map();
+    a.concat(b).forEach(function(x) {
+      const old = map.get(x.cid);
+      if (!old || (x.updated || 0) > (old.updated || 0)) map.set(x.cid, x);
+    });
+    return Array.from(map.values());
+  }
+
+  function scheduleSync() {
+    if (!SYNC_URL || !SYNC_SECRET) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(syncNow, 1500);
+  }
+
+  async function syncNow() {
+    if (!SYNC_URL || !SYNC_SECRET || syncing) return;
+    syncing = true;
+
+    try {
+      setSyncStatus("Syncing templates...");
+
+      const r1 = await fetch(
+        SYNC_URL + "?action=get&secret=" + encodeURIComponent(SYNC_SECRET)
+      );
+      const j1 = await r1.json();
+      if (!j1.ok) throw new Error(j1.error || "Server error");
+
+      catalog = mergeCatalogs(catalog, Array.isArray(j1.data) ? j1.data : []);
       persistCatalog();
       renderCatalog();
-      scheduleSync();
-      alert("Imported " + valid.length + " templates.");
-    } catch(e) {
-      alert("Import failed: " + e.message);
+
+      const r2 = await fetch(SYNC_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "set", secret: SYNC_SECRET, data: catalog })
+      });
+      const j2 = await r2.json();
+      if (!j2.ok) throw new Error(j2.error || "Server error");
+
+      setSyncStatus("Synced at " + new Date().toLocaleTimeString() + ".");
+    } catch (e) {
+      setSyncStatus("Sync failed: " + e.message);
+    } finally {
+      syncing = false;
     }
-    input.value = "";
-  };
-  reader.readAsText(file);
-}
-
-// ===================== SUBMITTED REPORTS LOG =====================
-
-function loadReportsLocal() {
-  try {
-    const raw = localStorage.getItem(REPORTS_KEY);
-    reports = raw ? JSON.parse(raw) : [];
-    if(!Array.isArray(reports)) reports = [];
-  } catch(e) {
-    reports = [];
-  }
-  updateRepCount();
-}
-
-function persistReports() {
-  try {
-    localStorage.setItem(REPORTS_KEY,JSON.stringify(reports));
-  } catch(e) {}
-  updateRepCount();
-}
-
-function updateRepCount() {
-  const el = document.getElementById("repCount");
-  if(el) el.textContent = reports.length;
-}
-
-function openReports() {
-  show("admin",false);
-  show("catalog",false);
-  show("reportsSection",true);
-
-  document.getElementById("repModeHint").textContent = isGodMode
-    ? "GOD MODE ACTIVE: Read all worker reports and delete any entry directly."
-    : "Read-only report archive: You can read worker submissions, but editing or deleting is disabled.";
-
-  renderReports();
-  window.scrollTo(0,0);
-  syncReportsNow();
-}
-
-function closeReports() {
-  show("reportsSection",false);
-  show("admin",true);
-  window.scrollTo(0,0);
-}
-
-function renderReports() {
-  const q = (document.getElementById("repSearch").value || "").trim().toLowerCase();
-
-  const items = [...reports]
-    .filter(r => !q || (
-      (r.store||"")+" "+(r.worker||"")+" "+(r.location||"")+" "+
-      (r.comments||"")+" "+(r.tasks||[]).map(t=>t.text).join(" ")
-    ).toLowerCase().includes(q))
-    .sort((a,b) => (b.submittedAt||0) - (a.submittedAt||0));
-
-  const list = document.getElementById("repList");
-
-  if(!items.length) {
-    list.innerHTML = '<p class="small">' +
-      (q ? "No matching reports." : "No worker reports submitted yet.") +
-      '</p>';
-    return;
   }
 
-  // Strictly read-only for admin (1234): no edit/delete controls rendered.
-  // God mode (198535): renders direct delete button per report.
-  list.innerHTML = items.map(r => {
-    const taskHtml = (r.tasks || []).map(t =>
-      `<li class="${t.done ? 'done' : 'pending'}">${t.done ? '✓' : '✗'} ${escapeHTML(t.text)}</li>`
-    ).join("");
-
-    const commentHtml = r.comments
-      ? `<div class="rep-comment"><strong>Worker note:</strong> ${escapeHTML(r.comments)}</div>`
-      : "";
-
-    const deleteBtn = isGodMode
-      ? `<button class="danger mini full" style="margin-top:10px" onclick="deleteReport('${escapeHTML(r.rid)}')">DELETE REPORT (GOD MODE)</button>`
-      : "";
-
-    return `
-      <div class="cat-item">
-        <div class="title">${escapeHTML(r.store || "(Unnamed project)")}</div>
-        <div class="small meta">
-          Worker: <strong>${escapeHTML(r.worker || "WORKER")}</strong> |
-          ${escapeHTML(r.location || "")}${r.location ? " | " : ""}
-          ${formatDateTime(r.submittedAt)} |
-          Completed: <strong>${r.doneCount || 0} / ${r.totalCount || 0}</strong>
-        </div>
-        <ul class="rep-tasks">${taskHtml}</ul>
-        ${commentHtml}
-        ${deleteBtn}
-      </div>
-    `;
-  }).join("");
-}
-
-async function deleteReport(rid) {
-  if(!isGodMode) return;
-  if(!confirm("Permanently delete this worker report?")) return;
-
-  reports = reports.filter(r => String(r.rid) !== String(rid));
-  persistReports();
-  renderReports();
-
-  try {
-    document.getElementById("repSyncStatus").textContent = "Deleting from Google Drive...";
-    const res = await fetch(SYNC_URL, {
-      method: "POST",
-      body: JSON.stringify({
-        action: "deleteReport",
-        secret: SYNC_SECRET,
-        rid: rid
-      })
+  function bindEvents() {
+    document.getElementById("adminLoginBtn").addEventListener("click", adminLogin);
+    document.getElementById("adminPass").addEventListener("keydown", function(e) {
+      if (e.key === "Enter") adminLogin();
     });
-    const j = await res.json();
-    if(!j.ok) throw new Error(j.error || "Server error");
-    document.getElementById("repSyncStatus").textContent = "Deleted & synced at " + new Date().toLocaleTimeString() + ".";
-  } catch(e) {
-    document.getElementById("repSyncStatus").textContent = "Delete sync error: " + e.message;
-  }
-}
 
-async function syncReportsNow() {
-  if(syncingReports) return;
-  syncingReports = true;
-  const st = document.getElementById("repSyncStatus");
-  if(st) st.textContent = "Loading reports from Google Drive...";
-
-  try {
-    const r = await fetch(SYNC_URL + "?action=getReports&secret=" + encodeURIComponent(SYNC_SECRET));
-    const j = await r.json();
-    if(!j.ok) throw new Error(j.error || "Server error");
-
-    if(Array.isArray(j.data)) {
-      reports = j.data;
-      persistReports();
-      renderReports();
-    }
-    if(st) st.textContent = "Reports synced at " + new Date().toLocaleTimeString() + ".";
-  } catch(e) {
-    if(st) st.textContent = "Sync failed: " + e.message;
-  } finally {
-    syncingReports = false;
-  }
-}
-
-// ===================== GOOGLE DRIVE TEMPLATE SYNC =====================
-
-function setSyncStatus(text) {
-  const el = document.getElementById("syncStatus");
-  if(el) el.textContent = text;
-}
-
-function mergeCatalogs(a,b) {
-  const map = new Map();
-  [...a,...b].forEach(x=>{
-    const old = map.get(x.cid);
-    if(!old || (x.updated||0) > (old.updated||0)) map.set(x.cid,x);
-  });
-  return [...map.values()];
-}
-
-function scheduleSync() {
-  if(!SYNC_URL || !SYNC_SECRET) return;
-  clearTimeout(syncTimer);
-  syncTimer = setTimeout(syncNow,1500);
-}
-
-async function syncNow() {
-  if(!SYNC_URL || !SYNC_SECRET || syncing) return;
-  syncing = true;
-
-  try {
-    setSyncStatus("Syncing templates...");
-
-    const r1 = await fetch(
-      SYNC_URL + "?action=get&secret=" + encodeURIComponent(SYNC_SECRET)
-    );
-    const j1 = await r1.json();
-    if(!j1.ok) throw new Error(j1.error || "Server error");
-
-    catalog = mergeCatalogs(catalog,Array.isArray(j1.data) ? j1.data : []);
-    persistCatalog();
-    renderCatalog();
-
-    const r2 = await fetch(SYNC_URL,{
-      method:"POST",
-      body:JSON.stringify({action:"set",secret:SYNC_SECRET,data:catalog})
+    document.getElementById("openCatalogBtn").addEventListener("click", openCatalog);
+    document.getElementById("openReportsBtn").addEventListener("click", openReports);
+    document.getElementById("addTaskBtn").addEventListener("click", addTask);
+    document.getElementById("newTask").addEventListener("keydown", function(e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addTask();
+      }
     });
-    const j2 = await r2.json();
-    if(!j2.ok) throw new Error(j2.error || "Server error");
 
-    setSyncStatus("Synced at " + new Date().toLocaleTimeString() + ".");
-  } catch(e) {
-    setSyncStatus("Sync failed: " + e.message);
-  } finally {
-    syncing = false;
+    document.getElementById("generateLinkBtn").addEventListener("click", generateLink);
+    document.getElementById("newBlankOrderBtn").addEventListener("click", newBlankOrder);
+    document.getElementById("shareWhatsAppBtn").addEventListener("click", shareWhatsApp);
+    document.getElementById("copyLinkBtn").addEventListener("click", copyLink);
+
+    document.getElementById("catSearch").addEventListener("input", renderCatalog);
+    document.getElementById("catNewOrderBtn").addEventListener("click", newBlankOrder);
+    document.getElementById("closeCatalogBtn").addEventListener("click", closeCatalog);
+    document.getElementById("exportCatalogBtn").addEventListener("click", exportCatalog);
+    document.getElementById("importCatalogBtn").addEventListener("click", function() {
+      document.getElementById("importFile").click();
+    });
+    document.getElementById("importFile").addEventListener("change", function() {
+      importCatalog(this);
+    });
+    document.getElementById("syncNowBtn").addEventListener("click", syncNow);
+
+    document.getElementById("repSearch").addEventListener("input", renderReports);
+    document.getElementById("syncReportsBtn").addEventListener("click", syncReportsNow);
+    document.getElementById("closeReportsBtn").addEventListener("click", closeReports);
+
+    document.getElementById("workerLoginBtn").addEventListener("click", workerLogin);
+    document.getElementById("showAdminPassBtn").addEventListener("click", showAdminPassword);
+    document.getElementById("hideAdminPassBtn").addEventListener("click", hideAdminPassword);
+    document.getElementById("linkedAdminLoginBtn").addEventListener("click", adminLoginFromWork);
+    document.getElementById("linkedAdminPass").addEventListener("keydown", function(e) {
+      if (e.key === "Enter") adminLoginFromWork();
+    });
+
+    document.getElementById("workerComments").addEventListener("input", updateWorkerComments);
+    document.getElementById("saveReportBtn").addEventListener("click", saveWorkReport);
+    document.getElementById("printReportBtn").addEventListener("click", function() {
+      window.print();
+    });
+
+    document.getElementById("taskEditor").addEventListener("click", function(e) {
+      const btn = e.target.closest(".remove-task-btn");
+      if (!btn) return;
+      removeTask(Number(btn.getAttribute("data-index")));
+    });
+
+    document.getElementById("checkTasks").addEventListener("change", function(e) {
+      if (e.target && e.target.classList.contains("task-check")) {
+        updateProgress();
+      }
+    });
+
+    document.getElementById("catList").addEventListener("click", function(e) {
+      const sendBtn = e.target.closest(".cat-send-btn");
+      if (sendBtn) {
+        sendFromCatalog(Number(sendBtn.getAttribute("data-cid")));
+        return;
+      }
+      const editBtn = e.target.closest(".cat-edit-btn");
+      if (editBtn) {
+        editFromCatalog(Number(editBtn.getAttribute("data-cid")));
+        return;
+      }
+      const delBtn = e.target.closest(".cat-del-btn");
+      if (delBtn) {
+        deleteFromCatalog(Number(delBtn.getAttribute("data-cid")));
+      }
+    });
+
+    document.getElementById("repList").addEventListener("click", function(e) {
+      const delBtn = e.target.closest(".rep-del-btn");
+      if (!delBtn) return;
+      deleteReport(delBtn.getAttribute("data-rid"));
+    });
   }
-}
 
-loadCatalog();
-loadReportsLocal();
-loadWorkOrder();
+  bindEvents();
+  loadCatalog();
+  loadReportsLocal();
+  loadWorkOrder();
+})();
 </script>
 
 </body>
