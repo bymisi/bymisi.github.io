@@ -115,6 +115,18 @@ button:disabled {opacity:.5}
   overflow-wrap:anywhere;
   line-height:1.5;
 }
+.row {display:flex;gap:7px}
+.row > button {flex:1}
+.mini {padding:10px 6px;font-size:13px}
+.danger {background:#922f38}
+.cat-item {
+  padding:13px;background:#0a1726;
+  border-radius:9px;margin:9px 0;
+  border:1px solid var(--line);
+}
+.cat-item .title {font-weight:bold;font-size:16px;overflow-wrap:anywhere}
+.cat-item .meta {margin:4px 0 10px}
+.notice {font-size:12px;color:var(--muted);margin:10px 0 0;overflow-wrap:anywhere}
 @media print {
   body {background:white;color:black}
   .card {background:white;color:black;border:1px solid #aaa}
@@ -163,8 +175,16 @@ button:disabled {opacity:.5}
 
 <!-- ADMIN PANEL -->
 <section id="admin" class="hidden">
+  <div class="card no-print">
+    <button class="full secondary" style="margin-top:0"
+            onclick="openCatalog()">
+      CATALOG (<span id="catCount">0</span>)
+    </button>
+  </div>
+
   <div class="card">
     <h2>CREATE WORK ORDER</h2>
+    <p id="editingInfo" class="small"></p>
 
     <label>Store / Business name</label>
     <input id="store" placeholder="Store #024">
@@ -187,6 +207,20 @@ button:disabled {opacity:.5}
     <button class="full green" onclick="generateLink()">
       GENERATE WORK ORDER LINK
     </button>
+
+    <div class="row" style="margin-top:12px">
+      <button class="secondary mini" onclick="saveCatalogClicked()">
+        SAVE TO CATALOG
+      </button>
+      <button class="secondary mini" onclick="saveAsCopyClicked()">
+        SAVE AS NEW COPY
+      </button>
+    </div>
+    <p id="catSaveMsg" class="notice"></p>
+
+    <button class="full secondary" onclick="newBlankOrder()">
+      CLEAR FORM (NEW ORDER)
+    </button>
   </div>
 
   <div id="shareBox" class="card hidden">
@@ -201,6 +235,50 @@ button:disabled {opacity:.5}
     <button class="full" onclick="copyLink()">
       COPY LINK
     </button>
+  </div>
+</section>
+
+<!-- CATALOG -->
+<section id="catalog" class="hidden">
+  <div class="card">
+    <h2>CATALOG</h2>
+    <input id="catSearch" placeholder="Search..." oninput="renderCatalog()">
+    <div id="catList"></div>
+
+    <button class="full" onclick="newBlankOrder()">
+      + NEW BLANK ORDER
+    </button>
+    <button class="full secondary" onclick="closeCatalog()">
+      BACK TO EDITOR
+    </button>
+  </div>
+
+  <div class="card">
+    <h2>BACKUP</h2>
+    <p class="small">
+      The catalog is stored in this browser. Export a file now and then,
+      or use the Google Drive sync below to share it between devices.
+    </p>
+    <div class="row">
+      <button class="secondary mini" onclick="exportCatalog()">EXPORT FILE</button>
+      <button class="secondary mini"
+              onclick="document.getElementById('importFile').click()">IMPORT FILE</button>
+    </div>
+    <input id="importFile" type="file" accept=".json,application/json"
+           class="hidden" onchange="importCatalog(this)">
+  </div>
+
+  <div class="card">
+    <h2>GOOGLE DRIVE SYNC (OPTIONAL)</h2>
+    <label>Web app URL (Apps Script)</label>
+    <input id="syncUrl" placeholder="https://script.google.com/macros/s/.../exec">
+    <label>Secret key</label>
+    <input id="syncSecret" type="password" placeholder="Same as SECRET in the script">
+    <div class="row" style="margin-top:12px">
+      <button class="secondary mini" onclick="saveSyncSettings()">SAVE SETTINGS</button>
+      <button class="mini" onclick="syncNow()">SYNC NOW</button>
+    </div>
+    <p id="syncStatus" class="notice"></p>
   </div>
 </section>
 
@@ -219,6 +297,23 @@ button:disabled {opacity:.5}
     <p class="small">
       No registration or password required.
     </p>
+
+    <button class="full secondary" onclick="showAdminPassword()">
+      ADMIN LOGIN
+    </button>
+
+    <div id="linkedAdminLogin" class="hidden">
+      <label>Admin password</label>
+      <input id="linkedAdminPass" type="password"
+             placeholder="Enter admin password"
+             autocomplete="current-password">
+      <button class="full" onclick="adminLoginFromWork()">
+        OPEN EDITOR
+      </button>
+      <button class="full secondary" onclick="hideAdminPassword()">
+        CANCEL
+      </button>
+    </div>
   </div>
 </section>
 
@@ -321,6 +416,14 @@ let tasks = [];
 let workData = null;
 let worker = "";
 
+// CATALOG STATE
+const CATALOG_KEY = "elmarCatalog_v1";
+const SYNC_KEY = "elmarSyncSettings_v1";
+let catalog = [];       // includes tombstones ({cid, deleted:true, updated}) for sync
+let currentCid = null;  // catalog entry currently loaded in the editor
+let syncTimer = null;
+let syncing = false;
+
 // ADMIN LOGIN
 function adminLogin() {
   if(document.getElementById("adminPass").value
@@ -329,8 +432,53 @@ function adminLogin() {
     return;
   }
 
+  // When opening a shared work order, load its existing data into the editor.
+  populateAdminEditor();
   show("login",false);
   show("admin",true);
+}
+
+// SHOW / HIDE ADMIN LOGIN ON A SHARED WORK ORDER
+function showAdminPassword() {
+  show("linkedAdminLogin",true);
+  document.getElementById("linkedAdminPass").focus();
+}
+
+function hideAdminPassword() {
+  show("linkedAdminLogin",false);
+  document.getElementById("linkedAdminPass").value = "";
+}
+
+// ADMIN LOGIN FROM THE WORKER-FACING LINK
+function adminLoginFromWork() {
+  if(document.getElementById("linkedAdminPass").value !== ADMIN_PASSWORD) {
+    alert("Incorrect password!");
+    return;
+  }
+
+  populateAdminEditor();
+  show("worker",false);
+  show("checklist",false);
+  show("admin",true);
+  hideAdminPassword();
+  show("shareBox",false);
+  window.scrollTo(0,0);
+}
+
+// COPY ALL EXISTING WORK ORDER DATA INTO THE ADMIN FORM.
+// This is what allows an admin to resume editing instead of retyping everything.
+function populateAdminEditor() {
+  if(!workData) return;
+
+  currentCid = workData.cid || null;
+  updateEditingInfo();
+
+  document.getElementById("store").value = workData.store || "";
+  document.getElementById("location").value = workData.location || "";
+  document.getElementById("info").value = workData.info || "";
+  tasks = Array.isArray(workData.tasks) ? [...workData.tasks] : [];
+  renderEditor();
+  document.getElementById("newTask").value = "";
 }
 
 // ADD TASK
@@ -371,12 +519,16 @@ function generateLink() {
     return;
   }
 
+  // Every generated link is also saved (or updated) in the catalog.
+  saveToCatalog(true);
+
   workData = {
     store,
     location:document.getElementById("location").value.trim(),
     info:document.getElementById("info").value.trim(),
     tasks:tasks,
-    id:Date.now()
+    id:Date.now(),
+    cid:currentCid
   };
 
   const encoded = btoa(unescape(
@@ -672,7 +824,9 @@ function loadWorkOrder() {
 
     show("login",false);
     show("admin",false);
+    show("checklist",false);
     show("worker",true);
+    show("linkedAdminLogin",false);
 
   } catch(e) {
     alert("Invalid work order link.");
@@ -696,6 +850,353 @@ function escapeHTML(value) {
   }[c]));
 }
 
+
+// ===================== CATALOG =====================
+
+function loadCatalog() {
+  try {
+    const raw = localStorage.getItem(CATALOG_KEY);
+    catalog = raw ? JSON.parse(raw) : [];
+    if(!Array.isArray(catalog)) catalog = [];
+  } catch(e) {
+    catalog = [];
+  }
+  updateCatCount();
+}
+
+function persistCatalog() {
+  try {
+    localStorage.setItem(CATALOG_KEY,JSON.stringify(catalog));
+  } catch(e) {
+    alert("Could not save the catalog (browser storage blocked or full).");
+  }
+  updateCatCount();
+}
+
+function liveEntries() {
+  return catalog.filter(x=>!x.deleted);
+}
+
+function updateCatCount() {
+  const el = document.getElementById("catCount");
+  if(el) el.textContent = liveEntries().length;
+}
+
+function updateEditingInfo() {
+  const el = document.getElementById("editingInfo");
+  if(!el) return;
+  const entry = currentCid
+    ? catalog.find(x=>x.cid===currentCid && !x.deleted)
+    : null;
+  el.textContent = entry
+    ? "Editing catalog entry: " + (entry.store || "(no name)") +
+      " - saving updates it."
+    : "New order - it is added to the catalog when saved or sent.";
+}
+
+// Create or update the catalog entry for the current editor content.
+function saveToCatalog(countAsSent) {
+  const now = Date.now();
+  const data = {
+    store:document.getElementById("store").value.trim(),
+    location:document.getElementById("location").value.trim(),
+    info:document.getElementById("info").value.trim(),
+    tasks:[...tasks]
+  };
+
+  let entry = currentCid
+    ? catalog.find(x=>x.cid===currentCid)
+    : null;
+
+  if(entry) {
+    const sent = entry.deleted ? 0 : (entry.sent || 0);
+    const lastSent = entry.deleted ? null : (entry.lastSent || null);
+    const created = entry.created || now;
+    Object.keys(entry).forEach(k=>delete entry[k]);
+    Object.assign(entry,data,{
+      cid:currentCid,
+      created:created,
+      updated:now,
+      sent:sent + (countAsSent ? 1 : 0),
+      lastSent:countAsSent ? now : lastSent
+    });
+  } else {
+    currentCid = now;
+    catalog.push(Object.assign({
+      cid:currentCid,
+      created:now,
+      updated:now,
+      sent:countAsSent ? 1 : 0,
+      lastSent:countAsSent ? now : null
+    },data));
+  }
+
+  persistCatalog();
+  updateEditingInfo();
+  scheduleSync();
+}
+
+function saveCatalogClicked() {
+  if(!tasks.length) {
+    alert("Please add at least one task.");
+    return;
+  }
+  saveToCatalog(false);
+  document.getElementById("catSaveMsg").textContent =
+    "Saved to catalog at " + new Date().toLocaleTimeString() + ".";
+}
+
+function saveAsCopyClicked() {
+  if(!tasks.length) {
+    alert("Please add at least one task.");
+    return;
+  }
+  currentCid = null;
+  saveToCatalog(false);
+  document.getElementById("catSaveMsg").textContent =
+    "Saved as a new catalog entry at " + new Date().toLocaleTimeString() + ".";
+}
+
+function newBlankOrder() {
+  currentCid = null;
+  tasks = [];
+  document.getElementById("store").value = "";
+  document.getElementById("location").value = "";
+  document.getElementById("info").value = "";
+  document.getElementById("newTask").value = "";
+  document.getElementById("catSaveMsg").textContent = "";
+  renderEditor();
+  show("shareBox",false);
+  updateEditingInfo();
+  closeCatalog();
+  window.scrollTo(0,0);
+}
+
+function openCatalog() {
+  show("admin",false);
+  show("catalog",true);
+
+  const s = getSync();
+  document.getElementById("syncUrl").value = s.url || "";
+  document.getElementById("syncSecret").value = s.secret || "";
+
+  renderCatalog();
+  window.scrollTo(0,0);
+  if(s.url && s.secret) syncNow();
+}
+
+function closeCatalog() {
+  show("catalog",false);
+  show("admin",true);
+  window.scrollTo(0,0);
+}
+
+function formatDate(ts) {
+  return ts ? new Date(ts).toLocaleDateString() : "-";
+}
+
+function renderCatalog() {
+  const q = (document.getElementById("catSearch").value || "")
+    .trim().toLowerCase();
+
+  const items = liveEntries()
+    .filter(x=>!q || (
+      (x.store||"")+" "+(x.location||"")+" "+(x.info||"")+" "+
+      (x.tasks||[]).join(" ")
+    ).toLowerCase().includes(q))
+    .sort((a,b)=>(b.updated||0)-(a.updated||0));
+
+  const list = document.getElementById("catList");
+
+  if(!items.length) {
+    list.innerHTML = '<p class="small">' +
+      (q ? "No matching entries." :
+           "The catalog is empty. Generate or save a work order to add it.") +
+      '</p>';
+    return;
+  }
+
+  list.innerHTML = items.map(x=>`
+    <div class="cat-item">
+      <div class="title">${escapeHTML(x.store || "(no name)")}</div>
+      <div class="small meta">
+        ${escapeHTML(x.location || "")}${x.location ? " | " : ""}
+        ${(x.tasks||[]).length} tasks |
+        updated ${formatDate(x.updated)} |
+        sent ${x.sent || 0}x${x.lastSent ? " (last "+formatDate(x.lastSent)+")" : ""}
+      </div>
+      <div class="row">
+        <button class="mini" onclick="sendFromCatalog(${x.cid})">SEND</button>
+        <button class="secondary mini" onclick="editFromCatalog(${x.cid})">EDIT</button>
+        <button class="danger mini" onclick="deleteFromCatalog(${x.cid})">DELETE</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function loadIntoEditor(cid) {
+  const entry = catalog.find(x=>x.cid===cid && !x.deleted);
+  if(!entry) return false;
+
+  currentCid = cid;
+  tasks = Array.isArray(entry.tasks) ? [...entry.tasks] : [];
+  document.getElementById("store").value = entry.store || "";
+  document.getElementById("location").value = entry.location || "";
+  document.getElementById("info").value = entry.info || "";
+  document.getElementById("newTask").value = "";
+  document.getElementById("catSaveMsg").textContent = "";
+  renderEditor();
+  show("shareBox",false);
+  updateEditingInfo();
+  return true;
+}
+
+function editFromCatalog(cid) {
+  if(!loadIntoEditor(cid)) return;
+  closeCatalog();
+}
+
+// Load the entry, create a fresh link right away and show the share box.
+function sendFromCatalog(cid) {
+  if(!loadIntoEditor(cid)) return;
+  generateLink();
+  closeCatalog();
+  document.getElementById("shareBox").scrollIntoView({behavior:"smooth"});
+}
+
+function deleteFromCatalog(cid) {
+  const entry = catalog.find(x=>x.cid===cid && !x.deleted);
+  if(!entry) return;
+
+  if(!confirm('Delete "' + (entry.store || "(no name)") + '" from the catalog?')) {
+    return;
+  }
+
+  const i = catalog.indexOf(entry);
+  // Keep a small tombstone so the deletion also reaches synced devices.
+  catalog[i] = {cid:cid,deleted:true,updated:Date.now()};
+  if(currentCid === cid) currentCid = null;
+
+  persistCatalog();
+  updateEditingInfo();
+  renderCatalog();
+  scheduleSync();
+}
+
+// ---- Backup: export / import ----
+function exportCatalog() {
+  const blob = new Blob(
+    [JSON.stringify(catalog,null,2)],
+    {type:"application/json"}
+  );
+  const stamp = new Date().toISOString().slice(0,10);
+  downloadImage(blob,"elmar_catalog_"+stamp+".json");
+}
+
+function importCatalog(input) {
+  const file = input.files && input.files[0];
+  if(!file) return;
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const incoming = JSON.parse(reader.result);
+      if(!Array.isArray(incoming)) throw new Error("Not a catalog file.");
+      const valid = incoming.filter(x=>x && x.cid && (x.deleted || Array.isArray(x.tasks)));
+      catalog = mergeCatalogs(catalog,valid);
+      persistCatalog();
+      renderCatalog();
+      scheduleSync();
+      alert("Imported " + valid.length + " entries.");
+    } catch(e) {
+      alert("Import failed: " + e.message);
+    }
+    input.value = "";
+  };
+  reader.readAsText(file);
+}
+
+// ---- Google Drive sync (through an Apps Script web app) ----
+function getSync() {
+  try {
+    return JSON.parse(localStorage.getItem(SYNC_KEY)) || {};
+  } catch(e) {
+    return {};
+  }
+}
+
+function setSyncStatus(text) {
+  const el = document.getElementById("syncStatus");
+  if(el) el.textContent = text;
+}
+
+function saveSyncSettings() {
+  const url = document.getElementById("syncUrl").value.trim();
+  const secret = document.getElementById("syncSecret").value.trim();
+  try {
+    localStorage.setItem(SYNC_KEY,JSON.stringify({url,secret}));
+    setSyncStatus("Settings saved.");
+  } catch(e) {
+    setSyncStatus("Could not save settings.");
+  }
+}
+
+// Newest "updated" timestamp wins per entry.
+function mergeCatalogs(a,b) {
+  const map = new Map();
+  [...a,...b].forEach(x=>{
+    const old = map.get(x.cid);
+    if(!old || (x.updated||0) > (old.updated||0)) map.set(x.cid,x);
+  });
+  return [...map.values()];
+}
+
+function scheduleSync() {
+  const s = getSync();
+  if(!s.url || !s.secret) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNow,1500);
+}
+
+async function syncNow() {
+  const s = getSync();
+  if(!s.url || !s.secret) {
+    setSyncStatus("Enter the web app URL and the secret key, then save.");
+    return;
+  }
+  if(syncing) return;
+  syncing = true;
+
+  try {
+    setSyncStatus("Syncing...");
+
+    const r1 = await fetch(
+      s.url + "?action=get&secret=" + encodeURIComponent(s.secret)
+    );
+    const j1 = await r1.json();
+    if(!j1.ok) throw new Error(j1.error || "Server error");
+
+    catalog = mergeCatalogs(catalog,Array.isArray(j1.data) ? j1.data : []);
+    persistCatalog();
+    renderCatalog();
+
+    // No custom headers: this keeps the request "simple" (no CORS preflight).
+    const r2 = await fetch(s.url,{
+      method:"POST",
+      body:JSON.stringify({action:"set",secret:s.secret,data:catalog})
+    });
+    const j2 = await r2.json();
+    if(!j2.ok) throw new Error(j2.error || "Server error");
+
+    setSyncStatus("Synced at " + new Date().toLocaleTimeString() + ".");
+  } catch(e) {
+    setSyncStatus("Sync failed: " + e.message);
+  } finally {
+    syncing = false;
+  }
+}
+
+loadCatalog();
 loadWorkOrder();
 </script>
 
