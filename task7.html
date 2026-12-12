@@ -180,8 +180,9 @@ button:disabled {opacity:.5}
 <section id="login" class="card">
   <h2>ADMIN ACCESS</h2>
   <label for="adminPass">Password</label>
-  <input id="adminPass" type="password" placeholder="Enter password">
+  <input id="adminPass" type="text" inputmode="numeric" autocomplete="off" placeholder="Enter password">
   <button id="adminLoginBtn" class="full" type="button">LOGIN</button>
+  <p id="loginMsg" class="notice"></p>
 </section>
 
 <!-- ADMIN PANEL -->
@@ -314,7 +315,7 @@ button:disabled {opacity:.5}
 
     <div id="linkedAdminLogin" class="hidden">
       <label for="linkedAdminPass">Password</label>
-      <input id="linkedAdminPass" type="password" placeholder="Enter password" autocomplete="current-password">
+      <input id="linkedAdminPass" type="text" inputmode="numeric" autocomplete="off" placeholder="Enter password">
       <button id="linkedAdminLoginBtn" class="full" type="button">
         OPEN EDITOR
       </button>
@@ -433,6 +434,11 @@ button:disabled {opacity:.5}
     if (el) el.classList.toggle("hidden", !visible);
   }
 
+  function setLoginMessage(msg) {
+    const el = document.getElementById("loginMsg");
+    if (el) el.textContent = msg || "";
+  }
+
   function escapeHTML(value) {
     return String(value).replace(/[&<>"']/g, function(c) {
       return {
@@ -446,7 +452,7 @@ button:disabled {opacity:.5}
   }
 
   function checkLoginPassword(pass) {
-    const clean = String(pass || "").trim();
+    const clean = String(pass || "").replace(/\s+/g, "");
     if (clean === GOD_PASSWORD) {
       isGodMode = true;
       show("godBadge", true);
@@ -464,10 +470,11 @@ button:disabled {opacity:.5}
     const passEl = document.getElementById("adminPass");
     const pass = passEl ? passEl.value : "";
     if (!checkLoginPassword(pass)) {
-      alert("Incorrect password!");
+      setLoginMessage("Incorrect password. Entered: [" + pass + "]");
       return;
     }
 
+    setLoginMessage("");
     populateAdminEditor();
     show("login", false);
     show("admin", true);
@@ -491,7 +498,7 @@ button:disabled {opacity:.5}
     const passEl = document.getElementById("linkedAdminPass");
     const pass = passEl ? passEl.value : "";
     if (!checkLoginPassword(pass)) {
-      alert("Incorrect password!");
+      alert("Incorrect password: [" + pass + "]");
       return;
     }
 
@@ -519,7 +526,7 @@ button:disabled {opacity:.5}
     document.getElementById("store").value = workData.store || "";
     document.getElementById("location").value = workData.location || "";
     document.getElementById("info").value = workData.info || "";
-    tasks = Array.isArray(workData.tasks) ? tasks.slice.call(workData.tasks) : [];
+    tasks = Array.isArray(workData.tasks) ? workData.tasks.slice() : [];
     renderEditor();
     document.getElementById("newTask").value = "";
   }
