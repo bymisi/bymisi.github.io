@@ -138,6 +138,11 @@ button:disabled {opacity:.5}
   padding:8px 10px;border-radius:6px;font-size:13px;
   margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere;
 }
+.god-badge {
+  display:inline-block;background:#922f38;color:#fff;
+  font-size:11px;font-weight:bold;padding:3px 8px;
+  border-radius:6px;margin-left:8px;vertical-align:middle;
+}
 @media print {
   body {background:white;color:black}
   .card {background:white;color:black;border:1px solid #aaa}
@@ -169,18 +174,18 @@ button:disabled {opacity:.5}
 <main>
 
 <header>
-  <h1>ELMAR TASK7 MANAGER</h1>
+  <h1>ELMAR TASK7 MANAGER<span id="godBadge" class="god-badge hidden">GOD MODE</span></h1>
   <p>WORK ORDER & CHECKLIST SYSTEM</p>
 </header>
 
 <!-- ADMIN LOGIN -->
 <section id="login" class="card">
   <h2>ADMIN ACCESS</h2>
-  <label>Admin password</label>
+  <label>Password</label>
   <input id="adminPass" type="password"
          placeholder="Enter password">
   <button class="full" onclick="adminLogin()">
-    ADMIN LOGIN
+    LOGIN
   </button>
 </section>
 
@@ -316,9 +321,9 @@ button:disabled {opacity:.5}
     </button>
 
     <div id="linkedAdminLogin" class="hidden">
-      <label>Admin password</label>
+      <label>Password</label>
       <input id="linkedAdminPass" type="password"
-             placeholder="Enter admin password"
+             placeholder="Enter password"
              autocomplete="current-password">
       <button class="full" onclick="adminLoginFromWork()">
         OPEN EDITOR
@@ -445,14 +450,17 @@ let syncTimer = null;
 let syncing = false;
 let syncingReports = false;
 
-// LOGIN CHECK (ADMIN vs GOD-MODE)
+// LOGIN CHECK (1234 = ADMIN READ-ONLY REPORTS, 198535 = FULL GOD MODE)
 function checkLoginPassword(pass) {
-  if(pass === GOD_PASSWORD) {
+  const clean = String(pass || "").trim();
+  if(clean === GOD_PASSWORD) {
     isGodMode = true;
+    show("godBadge", true);
     return true;
   }
-  if(pass === ADMIN_PASSWORD) {
+  if(clean === ADMIN_PASSWORD) {
     isGodMode = false;
+    show("godBadge", false);
     return true;
   }
   return false;
@@ -556,7 +564,7 @@ function generateLink() {
   }
 
   // If the admin opened a template and renamed the project/store,
-  // automatically save it as a NEW template so the old one stays intact!
+  // automatically save it as a NEW template so the old one stays intact.
   if(currentCid && loadedTemplateSnapshot &&
      store.toLowerCase() !== loadedTemplateSnapshot.store.toLowerCase()) {
     currentCid = null;
@@ -601,11 +609,9 @@ function copyLink() {
 
 function shareWhatsApp() {
   const link = document.getElementById("result").textContent;
-  window.open(
-    "https://wa.me/?text="+encodeURIComponent(
-      "Please complete this work order:\n"+link
-    ),"_blank"
-  );
+  const msg = "Please complete this work order:
+" + link;
+  window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
 }
 
 // WORKER LOGIN & CHECKLIST
@@ -724,7 +730,7 @@ async function saveWorkReport() {
     updateWorkerComments();
     document.getElementById("finishDate").textContent = new Date().toLocaleString();
 
-    // Automatically log the plaintext report to Google Drive in parallel
+    // Automatically log the plaintext report to Google Drive
     submitReportToCloud();
 
     const element = document.getElementById("reportArea");
@@ -1097,8 +1103,8 @@ function openReports() {
   show("reportsSection",true);
 
   document.getElementById("repModeHint").textContent = isGodMode
-    ? "GOD-MODE ACTIVE: You can inspect and delete submitted reports."
-    : "Read-only archive of worker submissions.";
+    ? "GOD MODE ACTIVE: Read all worker reports and delete any entry directly."
+    : "Read-only report archive: You can read worker submissions, but editing or deleting is disabled.";
 
   renderReports();
   window.scrollTo(0,0);
@@ -1130,6 +1136,8 @@ function renderReports() {
     return;
   }
 
+  // Strictly read-only for admin (1234): no edit/delete controls rendered.
+  // God mode (198535): renders direct delete button per report.
   list.innerHTML = items.map(r => {
     const taskHtml = (r.tasks || []).map(t =>
       `<li class="${t.done ? 'done' : 'pending'}">${t.done ? '✓' : '✗'} ${escapeHTML(t.text)}</li>`
@@ -1140,7 +1148,7 @@ function renderReports() {
       : "";
 
     const deleteBtn = isGodMode
-      ? `<button class="danger mini full" style="margin-top:10px" onclick="deleteReport('${escapeHTML(r.rid)}')">DELETE REPORT (GOD-MODE)</button>`
+      ? `<button class="danger mini full" style="margin-top:10px" onclick="deleteReport('${escapeHTML(r.rid)}')">DELETE REPORT (GOD MODE)</button>`
       : "";
 
     return `
