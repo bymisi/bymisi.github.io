@@ -243,15 +243,15 @@ button:disabled {opacity:.5}
     </div>
 
     <div id="taskEditor"></div>
-    
-    <button id="generateLinkBtn" class="full green" type="button">
-      SEND WORK ORDER
-    </button>
 
     <button id="previewOrderBtn" class="full secondary" type="button">
-      PREVIEW WORK ORDER
+      PREVIEW WORK ORDER (AS WORKER SEES IT)
     </button>
-    
+
+    <button id="generateLinkBtn" class="full green" type="button">
+      GENERATE WORK ORDER LINK
+    </button>
+
     <button id="newBlankOrderBtn" class="full secondary" type="button">
       CLEAR FORM (NEW ORDER)
     </button>
@@ -757,7 +757,84 @@ button:disabled {opacity:.5}
     }
   }
 
-  function generateLink() {
+  function toBase64Url(bytes) {
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) {
+      bin += String.fromCharCode(bytes[i]);
+    }
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function fromBase64Url(str) {
+    let b64 = str.replace(/-/g, "+").replace(/_/g, "/");
+    while (b64.length % 4) b64 += "=";
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+    return bytes;
+  }
+
+  async function compressStringDeflate(text) {
+    if (typeof CompressionStream === "undefined") return null;
+    const inputBytes = new TextEncoder().encode(text);
+    const cs = new CompressionStream("deflate-raw");
+    const writer = cs.writable.getWriter();
+    writer.write(inputBytes);
+    writer.close();
+    const outBuffer = await new Response(cs.readable).arrayBuffer();
+    return new Uint8Array(outBuffer);
+  }
+
+  async function decompressStringDeflate(bytes) {
+    if (typeof DecompressionStream === "undefined") return null;
+    const ds = new DecompressionStream("deflate-raw");
+    const writer = ds.writable.getWriter();
+    writer.write(bytes);
+    writer.close();
+    const outBuffer = await new Response(ds.readable).arrayBuffer();
+    return new TextDecoder().decode(outBuffer);
+  }
+
+  function buildCompactPayload(data) {
+    const compact = {
+      s: data.store || "",
+      l: data.location || "",
+      i: data.info || "",
+      t: Array.isArray(data.tasks) ? data.tasks : [],
+      d: data.id || Date.now()
+    };
+    if (data.cid) compact.c = data.cid;
+    return compact;
+  }
+
+  function expandCompactPayload(obj) {
+    if (!obj || typeof obj !== "object") return null;
+    if (Array.isArray(obj.t)) {
+      return {
+        store: obj.s || "",
+        location: obj.l || "",
+        info: obj.i || "",
+        tasks: obj.t,
+        id: obj.d || Date.now(),
+        cid: obj.c || null
+      };
+    }
+    if (Array.isArray(obj.tasks)) {
+      return {
+        store: obj.store || "",
+        location: obj.location || "",
+        info: obj.info || "",
+        tasks: obj.tasks,
+        id: obj.id || Date.now(),
+        cid: obj.cid || null
+      };
+    }
+    return null;
+  }
+
+  async function generateLink() {
     const store = document.getElementById("store").value.trim();
     if (!tasks.length) {
       alert("Please add at least one task.");
@@ -788,11 +865,18 @@ button:disabled {opacity:.5}
       cid: currentCid
     };
 
-    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(workData))));
+    const jsonCompact = JSON.stringify(buildCompactPayload(workData));
     const url = new URL(location.href);
     url.search = "";
     url.hash = "";
-    url.searchParams.set("work", encoded);
+
+    const compressed = await compressStringDeflate(jsonCompact);
+    if (compressed && compressed.length > 0) {
+      url.searchParams.set("wz", toBase64Url(compressed));
+    } else {
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(workData))));
+      url.searchParams.set("work", encoded);
+    }
 
     document.getElementById("result").textContent = url.href;
     show("shareBox", true);
@@ -1001,15 +1085,28 @@ button:disabled {opacity:.5}
     }
   }
 
-  function loadWorkOrder() {
-    const encoded = new URLSearchParams(location.search).get("work");
-    if (!encoded) return;
+  async function loadWorkOrder() {
+    const params = new URLSearchParams(location.search);
+    const wz = params.get("wz");
+    const encoded = params.get("work");
+    if (!wz && !encoded) return;
 
     try {
-      workData = JSON.parse(decodeURIComponent(escape(atob(encoded))));
-      if (!workData || !Array.isArray(workData.tasks) || workData.tasks.length === 0) {
+      let parsed = null;
+      if (wz) {
+        const bytes = fromBase64Url(wz);
+        const decompressed = await decompressStringDeflate(bytes);
+        if (!decompressed) throw new Error("Decompression unsupported");
+        parsed = expandCompactPayload(JSON.parse(decompressed));
+      } else if (encoded) {
+        parsed = expandCompactPayload(JSON.parse(decodeURIComponent(escape(atob(encoded)))));
+      }
+
+      if (!parsed || !Array.isArray(parsed.tasks) || parsed.tasks.length === 0) {
         throw new Error("Invalid work order");
       }
+
+      workData = parsed;
       workData.store = workData.store || "";
       workData.location = workData.location || "";
       workData.info = workData.info || "";
