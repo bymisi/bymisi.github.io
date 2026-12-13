@@ -202,6 +202,8 @@ button:disabled {opacity:.5}
 </header>
 
 <!-- ADMIN LOGIN -->
+<section id="orderLoading" class="card hidden"><p>Loading work order...</p></section>
+
 <section id="login" class="card">
   <h2>ADMIN ACCESS</h2>
   <label for="adminPass">Password</label>
@@ -260,7 +262,8 @@ button:disabled {opacity:.5}
   <div id="shareBox" class="card hidden">
     <h2>SHARE WORK ORDER</h2>
     <p class="small">Your unique work order link:</p>
-    <div id="result" style="margin-bottom:12px"></div>
+    <div id="result" style="margin-bottom:6px"></div>
+    <p id="linkKind" class="small" style="margin-bottom:12px"></p>
 
     <button id="shareWhatsAppBtn" class="full green" type="button">
       SHARE VIA WHATSAPP
@@ -500,10 +503,13 @@ button:disabled {opacity:.5}
   const REPORTS_KEY = "elmarTask7_reports_v1";
   const SYNC_URL = "https://script.google.com/macros/s/AKfycbwJa1LIbYcAws3INVXsbIUxDf4a9PQoPSNvRbnYOOgoChdEoX3obTsMmXJCgN6NFQKK/exec";
   const SYNC_SECRET = "ElmarTask7Kulcs";
+  // Web app URL of the separate short-link (orders) script. Paste it between the quotes.
+  const ORDERS_URL = "https://script.google.com/macros/s/AKfycbzPhBpIuUAITxW7Im1tTYYMmG2wUAX_yz9vPIiEe6JBzqwjqac233rmTWLPiL5Vsg65WA/exec";
 
   let isCleanerMode = false;
   let tasks = [];
   let workData = null;
+  let linkPending = false;
   let worker = "";
   let catalog = [];
   let reports = [];
@@ -757,7 +763,7 @@ button:disabled {opacity:.5}
     }
   }
 
-  function generateLink() {
+  async function generateLink() {
     const store = document.getElementById("store").value.trim();
     if (!tasks.length) {
       alert("Please add at least one task.");
@@ -788,18 +794,121 @@ button:disabled {opacity:.5}
       cid: currentCid
     };
 
-    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(workData))));
-    const url = new URL(location.href);
-    url.search = "";
-    url.hash = "";
-    url.searchParams.set("work", encoded);
+    const baseUrl = new URL(location.href);
+    baseUrl.search = "";
+    baseUrl.hash = "";
 
-    document.getElementById("result").textContent = url.href;
+    const resultEl = document.getElementById("result");
+    const kindEl = document.getElementById("linkKind");
+    linkPending = true;
+    resultEl.textContent = "Creating link...";
+    if (kindEl) kindEl.textContent = "";
     show("shareBox", true);
     document.getElementById("shareBox").scrollIntoView({ behavior: "smooth" });
+
+    let link = "";
+    let kind = "";
+
+    // 1st choice: short link (order stored on the server, link carries only an id)
+    try {
+      const id = await storeOrderOnServer(workData);
+      link = baseUrl.href + "?w=" + encodeURIComponent(id);
+      kind = "Short link (needs internet when opened).";
+    } catch (e) {
+      link = "";
+    }
+
+    // 2nd choice: compressed self-contained link (works offline)
+    if (!link) {
+      try {
+        const z = await packOrder(workData);
+        link = baseUrl.href + "?z=" + z;
+        kind = "Offline link (server unreachable, so it is longer).";
+      } catch (e) {
+        // 3rd choice: old uncompressed format (very old browsers)
+        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(workData))));
+        link = baseUrl.href + "?work=" + encoded;
+        kind = "Long link (old format).";
+      }
+    }
+
+    resultEl.textContent = link;
+    if (kindEl) kindEl.textContent = kind;
+    linkPending = false;
+  }
+
+  // ---------- short link / compression helpers ----------
+
+  function bytesToB64Url(bytes) {
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function b64UrlToBytes(str) {
+    str = str.replace(/-/g, "+").replace(/_/g, "/");
+    while (str.length % 4) str += "=";
+    const bin = atob(str);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function runStream(bytes, transform) {
+    const stream = new Blob([bytes]).stream().pipeThrough(transform);
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+
+  async function packOrder(data) {
+    if (typeof CompressionStream === "undefined") throw new Error("No compression support");
+    const raw = new TextEncoder().encode(JSON.stringify(data));
+    const packed = await runStream(raw, new CompressionStream("deflate-raw"));
+    return bytesToB64Url(packed);
+  }
+
+  async function unpackOrder(z) {
+    if (typeof DecompressionStream === "undefined") throw new Error("No decompression support");
+    const raw = await runStream(b64UrlToBytes(z), new DecompressionStream("deflate-raw"));
+    return JSON.parse(new TextDecoder().decode(raw));
+  }
+
+  async function fetchWithTimeout(url, options, ms) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(function() { ctrl.abort(); }, ms);
+    try {
+      return await fetch(url, Object.assign({}, options || {}, { signal: ctrl.signal }));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function storeOrderOnServer(data) {
+    if (!ORDERS_URL || !SYNC_SECRET) throw new Error("Short links not configured");
+    const res = await fetchWithTimeout(ORDERS_URL, {
+      method: "POST",
+      body: JSON.stringify({ action: "putOrder", secret: SYNC_SECRET, data: data })
+    }, 8000);
+    const j = await res.json();
+    if (!j.ok || !j.id) throw new Error(j.error || "Server error");
+    return j.id;
+  }
+
+  async function fetchOrderFromServer(id) {
+    if (!ORDERS_URL) throw new Error("Short links not configured");
+    const res = await fetchWithTimeout(
+      ORDERS_URL + "?action=getOrder&secret=" + encodeURIComponent(SYNC_SECRET) + "&id=" + encodeURIComponent(id),
+      {},
+      12000
+    );
+    const j = await res.json();
+    if (!j.ok || !j.data) throw new Error(j.error || "Order not found");
+    return j.data;
   }
 
   function copyLink() {
+    if (linkPending) { alert("The link is still being created. Please wait a moment."); return; }
     const text = document.getElementById("result").textContent;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(function() {
@@ -813,6 +922,7 @@ button:disabled {opacity:.5}
   }
 
   function shareWhatsApp() {
+    if (linkPending) { alert("The link is still being created. Please wait a moment."); return; }
     const link = document.getElementById("result").textContent;
     const msg = "Please complete this work order:\n" + link;
     window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
@@ -1001,12 +1111,29 @@ button:disabled {opacity:.5}
     }
   }
 
-  function loadWorkOrder() {
-    const encoded = new URLSearchParams(location.search).get("work");
-    if (!encoded) return;
+  async function loadWorkOrder() {
+    const params = new URLSearchParams(location.search);
+    const shortId = params.get("w");
+    const packed = params.get("z");
+    const encoded = params.get("work");
+    if (!shortId && !packed && !encoded) return;
 
     try {
-      workData = JSON.parse(decodeURIComponent(escape(atob(encoded))));
+      if (shortId) {
+        show("login", false);
+        const loadingEl = document.getElementById("orderLoading");
+        if (loadingEl) loadingEl.classList.remove("hidden");
+        try {
+          workData = await fetchOrderFromServer(shortId);
+        } finally {
+          if (loadingEl) loadingEl.classList.add("hidden");
+        }
+      } else if (packed) {
+        workData = await unpackOrder(packed);
+      } else {
+        workData = JSON.parse(decodeURIComponent(escape(atob(encoded))));
+      }
+
       if (!workData || !Array.isArray(workData.tasks) || workData.tasks.length === 0) {
         throw new Error("Invalid work order");
       }
@@ -1020,7 +1147,12 @@ button:disabled {opacity:.5}
       show("worker", true);
       show("linkedAdminLogin", false);
     } catch (e) {
-      alert("Invalid work order link.");
+      if (shortId) {
+        show("login", true);
+        alert("Could not load the work order. Check your internet connection and open the link again.");
+      } else {
+        alert("Invalid work order link.");
+      }
     }
   }
 
