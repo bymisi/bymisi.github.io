@@ -64,13 +64,6 @@ button:disabled {opacity:.5}
   border-radius:9px;margin:9px 0;
   border:1px solid var(--line);
 }
-.task-order {
-  display:flex;flex-direction:column;gap:4px;flex-shrink:0;
-}
-.order-btn {
-  padding:4px 8px;font-size:11px;line-height:1;
-  border-radius:6px;background:#263950;color:#edf5ff;
-}
 .task input {
   width:25px;height:25px;
   accent-color:var(--green);
@@ -144,7 +137,7 @@ button:disabled {opacity:.5}
   padding:8px 10px;border-radius:6px;font-size:13px;
   margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere;
 }
-.cleaner-badge {
+.god-badge {
   display:inline-block;background:#922f38;color:#fff;
   font-size:11px;font-weight:bold;padding:3px 8px;
   border-radius:6px;margin-left:8px;vertical-align:middle;
@@ -179,7 +172,7 @@ button:disabled {opacity:.5}
 <main>
 
 <header>
-  <h1>ELMAR TASK7 MANAGER<span id="cleanerBadge" class="cleaner-badge hidden">CLEANER MODE</span></h1>
+  <h1>ELMAR TASK7 MANAGER<span id="godBadge" class="god-badge hidden">GOD MODE</span></h1>
   <p>WORK ORDER &amp; CHECKLIST SYSTEM</p>
 </header>
 
@@ -418,13 +411,13 @@ button:disabled {opacity:.5}
   "use strict";
 
   const ADMIN_PASSWORD = "1234";
-  const CLEANER_PASSWORD = "198535";
+  const GOD_PASSWORD = "198535";
   const CATALOG_KEY = "elmarTask7_templates_v1";
   const REPORTS_KEY = "elmarTask7_reports_v1";
   const SYNC_URL = "https://script.google.com/macros/s/AKfycbwJa1LIbYcAws3INVXsbIUxDf4a9PQoPSNvRbnYOOgoChdEoX3obTsMmXJCgN6NFQKK/exec";
   const SYNC_SECRET = "ElmarTask7Kulcs";
 
-  let isCleanerMode = false;
+  let isGodMode = false;
   let tasks = [];
   let workData = null;
   let worker = "";
@@ -460,14 +453,14 @@ button:disabled {opacity:.5}
 
   function checkLoginPassword(pass) {
     const clean = String(pass || "").replace(/\s+/g, "");
-    if (clean === CLEANER_PASSWORD) {
-      isCleanerMode = true;
-      show("cleanerBadge", true);
+    if (clean === GOD_PASSWORD) {
+      isGodMode = true;
+      show("godBadge", true);
       return true;
     }
     if (clean === ADMIN_PASSWORD) {
-      isCleanerMode = false;
-      show("cleanerBadge", false);
+      isGodMode = false;
+      show("godBadge", false);
       return true;
     }
     return false;
@@ -550,32 +543,13 @@ button:disabled {opacity:.5}
   function renderEditor() {
     const container = document.getElementById("taskEditor");
     container.innerHTML = tasks.map(function(t, i) {
-      const upBtn = i > 0
-        ? '<button class="order-btn move-up-btn" data-index="' + i + '" type="button" aria-label="Move up">&#9650;</button>'
-        : '';
-      const downBtn = i < tasks.length - 1
-        ? '<button class="order-btn move-down-btn" data-index="' + i + '" type="button" aria-label="Move down">&#9660;</button>'
-        : '';
-      const orderControls = (upBtn || downBtn)
-        ? '<div class="task-order">' + upBtn + downBtn + '</div>'
-        : '';
       return (
         '<div class="task">' +
-          orderControls +
           '<span style="flex:1">' + escapeHTML(t) + '</span>' +
           '<button class="secondary remove-task-btn" data-index="' + i + '" type="button">X</button>' +
         '</div>'
       );
     }).join("");
-  }
-
-  function moveTask(i, delta) {
-    const target = i + delta;
-    if (target < 0 || target >= tasks.length) return;
-    const temp = tasks[i];
-    tasks[i] = tasks[target];
-    tasks[target] = temp;
-    renderEditor();
   }
 
   function removeTask(i) {
@@ -1122,8 +1096,8 @@ button:disabled {opacity:.5}
     show("catalog", false);
     show("reportsSection", true);
 
-    document.getElementById("repModeHint").textContent = isCleanerMode
-      ? "CLEANER MODE ACTIVE: Read all worker reports and delete any entry directly."
+    document.getElementById("repModeHint").textContent = isGodMode
+      ? "GOD MODE ACTIVE: Read all worker reports and delete any entry directly."
       : "Read-only report archive: You can read worker submissions, but editing or deleting is disabled.";
 
     renderReports();
@@ -1171,8 +1145,8 @@ button:disabled {opacity:.5}
         ? '<div class="rep-comment"><strong>Worker note:</strong> ' + escapeHTML(r.comments) + '</div>'
         : "";
 
-      const deleteBtn = isCleanerMode
-        ? '<button class="danger mini full rep-del-btn" data-rid="' + escapeHTML(r.rid) + '" style="margin-top:10px" type="button">DELETE REPORT (CLEANER MODE)</button>'
+      const deleteBtn = isGodMode
+        ? '<button class="danger mini full rep-del-btn" data-rid="' + escapeHTML(r.rid) + '" style="margin-top:10px" type="button">DELETE REPORT (GOD MODE)</button>'
         : "";
 
       return (
@@ -1193,7 +1167,7 @@ button:disabled {opacity:.5}
   }
 
   async function deleteReport(rid) {
-    if (!isCleanerMode) return;
+    if (!isGodMode) return;
     if (!confirm("Permanently delete this worker report?")) return;
 
     reports = reports.filter(function(r) { return String(r.rid) !== String(rid); });
@@ -1346,16 +1320,6 @@ button:disabled {opacity:.5}
     });
 
     document.getElementById("taskEditor").addEventListener("click", function(e) {
-      const upBtn = e.target.closest(".move-up-btn");
-      if (upBtn) {
-        moveTask(Number(upBtn.getAttribute("data-index")), -1);
-        return;
-      }
-      const downBtn = e.target.closest(".move-down-btn");
-      if (downBtn) {
-        moveTask(Number(downBtn.getAttribute("data-index")), 1);
-        return;
-      }
       const btn = e.target.closest(".remove-task-btn");
       if (!btn) return;
       removeTask(Number(btn.getAttribute("data-index")));
