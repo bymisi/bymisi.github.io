@@ -808,6 +808,7 @@ button:disabled {opacity:.5}
 
     let link = "";
     let kind = "";
+    let serverError = "";
 
     // 1st choice: short link (order stored on the server, link carries only an id)
     try {
@@ -816,6 +817,7 @@ button:disabled {opacity:.5}
       kind = "Short link (needs internet when opened).";
     } catch (e) {
       link = "";
+      serverError = (e && e.message) ? e.message : String(e);
     }
 
     // 2nd choice: compressed self-contained link (works offline)
@@ -823,7 +825,7 @@ button:disabled {opacity:.5}
       try {
         const z = await packOrder(workData);
         link = baseUrl.href + "?z=" + z;
-        kind = "Offline link (server unreachable, so it is longer).";
+        kind = "Offline link (short link failed: " + serverError + ").";
       } catch (e) {
         // 3rd choice: old uncompressed format (very old browsers)
         const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(workData))));
@@ -889,7 +891,7 @@ button:disabled {opacity:.5}
     const res = await fetchWithTimeout(ORDERS_URL, {
       method: "POST",
       body: JSON.stringify({ action: "putOrder", secret: SYNC_SECRET, data: data })
-    }, 8000);
+    }, 15000);
     const j = await res.json();
     if (!j.ok || !j.id) throw new Error(j.error || "Server error");
     return j.id;
