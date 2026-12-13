@@ -149,6 +149,24 @@ button:disabled {opacity:.5}
   font-size:11px;font-weight:bold;padding:3px 8px;
   border-radius:6px;margin-left:8px;vertical-align:middle;
 }
+.preview-overlay {
+  position:fixed;inset:0;background:rgba(4,9,17,0.92);
+  z-index:999;overflow-y:auto;padding:16px;
+}
+.preview-box {
+  max-width:650px;margin:0 auto;
+}
+.preview-banner {
+  background:#111d2e;border:1px solid #38a2ff;
+  border-radius:12px;padding:12px 14px;margin-bottom:14px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.preview-banner span {
+  font-size:13px;font-weight:bold;color:#55c9ff;
+}
+#previewImgWrap img {
+  width:100%;border-radius:12px;border:1px solid var(--line);display:block;
+}
 @media print {
   body {background:white;color:black}
   .card {background:white;color:black;border:1px solid #aaa}
@@ -225,6 +243,10 @@ button:disabled {opacity:.5}
     </div>
 
     <div id="taskEditor"></div>
+
+    <button id="previewOrderBtn" class="full secondary" type="button">
+      PREVIEW WORK ORDER (AS WORKER SEES IT)
+    </button>
 
     <button id="generateLinkBtn" class="full green" type="button">
       GENERATE WORK ORDER LINK
@@ -409,6 +431,61 @@ button:disabled {opacity:.5}
   </div>
 </section>
 
+<!-- WORK ORDER PREVIEW MODAL -->
+<div id="previewModal" class="preview-overlay hidden">
+  <div class="preview-box">
+    <div class="preview-banner">
+      <span>WORKER VIEW PREVIEW</span>
+      <button id="closePreviewTopBtn" class="secondary mini" type="button" style="padding:8px 12px">CLOSE</button>
+    </div>
+
+    <div id="previewRenderArea">
+      <div class="card">
+        <div class="small">ELMAR TASK7 MANAGER</div>
+        <h2>WORK ORDER</h2>
+
+        <h2 id="prevStore"></h2>
+        <p id="prevLocation" class="small"></p>
+        <p id="prevInfo"></p>
+
+        <div class="small">DATE</div>
+        <strong id="prevDate"></strong>
+      </div>
+
+      <div class="card">
+        <h2>WORK TASKS</h2>
+        <p id="prevCounter" class="small"></p>
+        <div class="progress">
+          <div class="bar" style="width:0%"></div>
+        </div>
+        <div id="prevCheckTasks"></div>
+      </div>
+
+      <div class="card">
+        <h2>WORKER INFORMATION</h2>
+        <p>WORKER: (Worker Name)</p>
+        <div class="small">REPORT DATE</div>
+        <strong id="prevFinishDate"></strong>
+        <p class="small">WORK IN PROGRESS</p>
+      </div>
+
+      <div class="status">
+        ELMAR TASK7 MANAGER - WORK REPORT
+      </div>
+    </div>
+
+    <div id="previewImgWrap" class="hidden" style="margin-top:12px"></div>
+
+    <button id="previewSnapshotBtn" class="full" type="button">
+      VIEW / SAVE AS JPG IMAGE
+    </button>
+
+    <button id="closePreviewBottomBtn" class="full secondary" type="button">
+      BACK TO EDITOR
+    </button>
+  </div>
+</div>
+
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -581,6 +658,103 @@ button:disabled {opacity:.5}
   function removeTask(i) {
     tasks.splice(i, 1);
     renderEditor();
+  }
+
+  function openPreview() {
+    if (!tasks.length) {
+      alert("Please add at least one task to preview.");
+      return;
+    }
+
+    const store = document.getElementById("store").value.trim() || "(Unnamed project)";
+    const locationVal = document.getElementById("location").value.trim();
+    const infoVal = document.getElementById("info").value.trim();
+    const nowStr = new Date().toLocaleString();
+
+    document.getElementById("prevStore").textContent = store;
+    const locEl = document.getElementById("prevLocation");
+    locEl.textContent = locationVal ? "LOCATION: " + locationVal : "";
+    locEl.classList.toggle("hidden", !locationVal);
+
+    const infoEl = document.getElementById("prevInfo");
+    infoEl.textContent = infoVal;
+    infoEl.classList.toggle("hidden", !infoVal);
+
+    document.getElementById("prevDate").textContent = nowStr;
+    document.getElementById("prevFinishDate").textContent = nowStr;
+    document.getElementById("prevCounter").textContent = "COMPLETED: 0 / " + tasks.length;
+
+    const listEl = document.getElementById("prevCheckTasks");
+    listEl.innerHTML = tasks.map(function(t) {
+      return (
+        '<div class="task" style="background:#922f38;border-color:#b94a54">' +
+          '<input type="checkbox" disabled>' +
+          '<span style="color:#ffffff">' + escapeHTML(t) + '</span>' +
+        '</div>'
+      );
+    }).join("");
+
+    const imgWrap = document.getElementById("previewImgWrap");
+    imgWrap.innerHTML = "";
+    imgWrap.classList.add("hidden");
+    document.getElementById("previewRenderArea").classList.remove("hidden");
+    const snapBtn = document.getElementById("previewSnapshotBtn");
+    snapBtn.disabled = false;
+    snapBtn.textContent = "VIEW / SAVE AS JPG IMAGE";
+
+    show("previewModal", true);
+  }
+
+  function closePreview() {
+    show("previewModal", false);
+  }
+
+  async function renderPreviewJpg() {
+    const btn = document.getElementById("previewSnapshotBtn");
+    const imgWrap = document.getElementById("previewImgWrap");
+    const renderArea = document.getElementById("previewRenderArea");
+
+    if (typeof html2canvas === "undefined") {
+      alert("Image library unavailable. Please check your internet connection.");
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = "GENERATING JPG PREVIEW...";
+
+    try {
+      const canvas = await html2canvas(renderArea, {
+        scale: 2,
+        backgroundColor: "#080e19",
+        useCORS: true,
+        logging: false
+      });
+
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.95);
+      const blob = await new Promise(function(resolve) {
+        canvas.toBlob(resolve, "image/jpeg", 0.95);
+      });
+
+      const storeSafe = (document.getElementById("store").value.trim() || "Work_Order").replace(/[^a-z0-9_-]/gi, "_");
+      const filename = "Preview_" + storeSafe + ".jpg";
+
+      renderArea.classList.add("hidden");
+      imgWrap.innerHTML =
+        '<p class="small" style="margin-bottom:8px;text-align:center">JPG Preview generated (you can zoom or save it):</p>' +
+        '<img src="' + dataUrl + '" alt="Work Order Preview">' +
+        '<button id="downloadPreviewJpgBtn" class="full green" type="button">DOWNLOAD JPG</button>';
+      imgWrap.classList.remove("hidden");
+
+      document.getElementById("downloadPreviewJpgBtn").addEventListener("click", function() {
+        if (blob) downloadImage(blob, filename);
+      });
+
+      btn.textContent = "JPG PREVIEW READY";
+    } catch (e) {
+      alert("Preview image failed: " + e.message);
+      btn.disabled = false;
+      btn.textContent = "VIEW / SAVE AS JPG IMAGE";
+    }
   }
 
   function generateLink() {
@@ -1310,6 +1484,10 @@ button:disabled {opacity:.5}
       }
     });
 
+    document.getElementById("previewOrderBtn").addEventListener("click", openPreview);
+    document.getElementById("closePreviewTopBtn").addEventListener("click", closePreview);
+    document.getElementById("closePreviewBottomBtn").addEventListener("click", closePreview);
+    document.getElementById("previewSnapshotBtn").addEventListener("click", renderPreviewJpg);
     document.getElementById("generateLinkBtn").addEventListener("click", generateLink);
     document.getElementById("newBlankOrderBtn").addEventListener("click", newBlankOrder);
     document.getElementById("shareWhatsAppBtn").addEventListener("click", shareWhatsApp);
