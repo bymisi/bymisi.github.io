@@ -501,10 +501,10 @@ button:disabled {opacity:.5}
   const CLEANER_PASSWORD = "198535";
   const CATALOG_KEY = "elmarTask7_templates_v1";
   const REPORTS_KEY = "elmarTask7_reports_v1";
-  const SYNC_URL = "https://script.google.com/macros/s/AKfycbwJa1LIbYcAws3INVXsbIUxDf4a9PQoPSNvRbnYOOgoChdEoX3obTsMmXJCgN6NFQKK/exec";
+  const SYNC_URL = "https://script.google.com/macros/s/AKfycbxBwlBqvr6-wiIa2bmwrxZwqeBJ4PKfrtni_yrZeEd4ky5KxXVbhy3YWA8XsH1zbVlJuw/exec";
   const SYNC_SECRET = "ElmarTask7Kulcs";
-  // Web app URL of the separate short-link (orders) script. Paste it between the quotes.
-  const ORDERS_URL = "https://script.google.com/macros/s/AKfycbzPhBpIuUAITxW7Im1tTYYMmG2wUAX_yz9vPIiEe6JBzqwjqac233rmTWLPiL5Vsg65WA/exec";
+  // The hub handles short links too, so it uses the same URL.
+  const ORDERS_URL = SYNC_URL;
 
   let isCleanerMode = false;
   let tasks = [];
