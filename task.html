@@ -305,6 +305,10 @@ button:disabled {opacity:.5}
       SEND WORK ORDER
     </button>
 
+    <button id="generateLongLinkBtn" class="full secondary mini hidden" type="button">
+      GENERATE LONG LINK (OFFLINE B64)
+    </button>
+
     <button id="previewOrderBtn" class="full secondary" type="button">
       PREVIEW WORK ORDER
     </button>
@@ -696,6 +700,7 @@ button:disabled {opacity:.5}
       isCleanerMode = true;
       show("cleanerBadge", true);
       show("cleanerSettingsCard", true);
+      show("generateLongLinkBtn", true);
       loadCleanerSettings();
       populatePasswordInputs();
       return true;
@@ -704,6 +709,7 @@ button:disabled {opacity:.5}
       isCleanerMode = false;
       show("cleanerBadge", false);
       show("cleanerSettingsCard", false);
+      show("generateLongLinkBtn", false);
       return true;
     }
     return false;
@@ -947,7 +953,10 @@ button:disabled {opacity:.5}
     }
   }
 
-  async function generateLink() {
+  async function generateLink(forceLong) {
+    const useLong = forceLong === true;
+    if (useLong && !isCleanerMode) return;
+
     const store = document.getElementById("store").value.trim();
     if (!tasks.length) {
       alert("Please add at least one task.");
@@ -994,27 +1003,33 @@ button:disabled {opacity:.5}
     let kind = "";
     let serverError = "";
 
-    // 1st choice: short link (order stored on the server, link carries only an id)
-    try {
-      const id = await storeOrderOnServer(workData);
-      link = baseUrl.href + "?w=" + encodeURIComponent(id);
-      kind = "Short link (needs internet when opened).";
-    } catch (e) {
-      link = "";
-      serverError = (e && e.message) ? e.message : String(e);
-    }
-
-    // 2nd choice: compressed self-contained link (works offline)
-    if (!link) {
+    if (useLong) {
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(workData))));
+      link = baseUrl.href + "?work=" + encoded;
+      kind = "Full self-contained offline link (Base64 ?work= format, no server needed).";
+    } else {
+      // 1st choice: short link (order stored on the server, link carries only an id)
       try {
-        const z = await packOrder(workData);
-        link = baseUrl.href + "?z=" + z;
-        kind = "Offline link (short link failed: " + serverError + ").";
+        const id = await storeOrderOnServer(workData);
+        link = baseUrl.href + "?w=" + encodeURIComponent(id);
+        kind = "Short link (needs internet when opened).";
       } catch (e) {
-        // 3rd choice: old uncompressed format (very old browsers)
-        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(workData))));
-        link = baseUrl.href + "?work=" + encoded;
-        kind = "Long link (old format).";
+        link = "";
+        serverError = (e && e.message) ? e.message : String(e);
+      }
+
+      // 2nd choice: compressed self-contained link (works offline)
+      if (!link) {
+        try {
+          const z = await packOrder(workData);
+          link = baseUrl.href + "?z=" + z;
+          kind = "Offline link (short link failed: " + serverError + ").";
+        } catch (e) {
+          // 3rd choice: old uncompressed format (very old browsers)
+          const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(workData))));
+          link = baseUrl.href + "?work=" + encoded;
+          kind = "Long link (old format).";
+        }
       }
     }
 
@@ -1943,7 +1958,12 @@ button:disabled {opacity:.5}
     document.getElementById("closePreviewTopBtn").addEventListener("click", closePreview);
     document.getElementById("closePreviewBottomBtn").addEventListener("click", closePreview);
     document.getElementById("previewSnapshotBtn").addEventListener("click", renderPreviewJpg);
-    document.getElementById("generateLinkBtn").addEventListener("click", generateLink);
+    document.getElementById("generateLinkBtn").addEventListener("click", function() {
+      generateLink(false);
+    });
+    document.getElementById("generateLongLinkBtn").addEventListener("click", function() {
+      generateLink(true);
+    });
     document.getElementById("newBlankOrderBtn").addEventListener("click", newBlankOrder);
     document.getElementById("shareWhatsAppBtn").addEventListener("click", shareWhatsApp);
     document.getElementById("copyLinkBtn").addEventListener("click", copyLink);
