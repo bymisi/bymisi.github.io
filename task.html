@@ -253,6 +253,30 @@ button:disabled {opacity:.5}
     </div>
     <input id="cleanerImportAllFile" type="file" accept=".json,application/json" class="hidden">
 
+    <label style="margin-top:16px">Template Backup &amp; Google Drive Sync</label>
+    <p class="small" style="margin-top:2px;margin-bottom:8px">
+      Templates sync automatically with Google Drive. Manual export, import, and sync are available here in Cleaner mode.
+    </p>
+    <div class="row">
+      <button id="exportCatalogBtn" class="secondary mini" type="button">EXPORT FILE</button>
+      <button id="importCatalogBtn" class="secondary mini" type="button">IMPORT FILE</button>
+    </div>
+    <input id="importFile" type="file" accept=".json,application/json" class="hidden">
+    <button id="syncNowBtn" class="full mini" type="button">SYNC NOW</button>
+    <p id="syncStatus" class="notice"></p>
+
+    <label style="margin-top:16px">Access Passwords (Synced via Google Drive)</label>
+    <p class="small" style="margin-top:2px;margin-bottom:8px">
+      Stored directly inside the synced template database on Google Drive (not hardcoded in HTML).
+    </p>
+    <label for="cfgAdminPass" style="margin-top:6px">Admin Password</label>
+    <input id="cfgAdminPass" type="text" autocomplete="off" placeholder="Admin password">
+
+    <label for="cfgCleanerPass" style="margin-top:8px">Cleaner Mode Password</label>
+    <input id="cfgCleanerPass" type="text" autocomplete="off" placeholder="Cleaner password">
+
+    <button id="savePasswordsBtn" class="full green mini" type="button" style="margin-top:10px">SAVE PASSWORDS TO CLOUD</button>
+
     <p id="cleanerSettingsStatus" class="notice"></p>
   </div>
 
@@ -324,19 +348,6 @@ button:disabled {opacity:.5}
     </button>
   </div>
 
-  <div class="card">
-    <h2>BACKUP</h2>
-    <p class="small">
-      Templates sync automatically with Google Drive.
-    </p>
-    <div class="row">
-      <button id="exportCatalogBtn" class="secondary mini" type="button">EXPORT FILE</button>
-      <button id="importCatalogBtn" class="secondary mini" type="button">IMPORT FILE</button>
-    </div>
-    <input id="importFile" type="file" accept=".json,application/json" class="hidden">
-    <button id="syncNowBtn" class="full mini" type="button">SYNC NOW</button>
-    <p id="syncStatus" class="notice"></p>
-  </div>
 </section>
 
 <!-- SUBMITTED WORKER REPORTS -->
@@ -529,8 +540,7 @@ button:disabled {opacity:.5}
 (function() {
   "use strict";
 
-  const ADMIN_PASSWORD = "1234";
-  const CLEANER_PASSWORD = "198535";
+  const AUTH_CID = "__elmar_auth_config__";
   const CATALOG_KEY = "elmarTask7_templates_v1";
   const REPORTS_KEY = "elmarTask7_reports_v1";
   const CLEANER_SETTINGS_KEY = "elmarTask7_cleanerSettings_v1";
@@ -541,6 +551,8 @@ button:disabled {opacity:.5}
 
   let isCleanerMode = false;
   let cleanerSettings = { exportFormat: "jpg95" };
+  let activeAdminPass = "";
+  let activeCleanerPass = "";
   let tasks = [];
   let workData = null;
   let linkPending = false;
@@ -595,16 +607,100 @@ button:disabled {opacity:.5}
     } catch (e) {}
   }
 
+  function extractAuthFromCatalog() {
+    const authItem = catalog.find(function(x) { return x && x.cid === AUTH_CID; });
+    if (authItem) {
+      if (authItem.adminPass !== undefined && authItem.adminPass !== null) {
+        activeAdminPass = String(authItem.adminPass).trim();
+      }
+      if (authItem.cleanerPass !== undefined && authItem.cleanerPass !== null) {
+        activeCleanerPass = String(authItem.cleanerPass).trim();
+      }
+    }
+    populatePasswordInputs();
+  }
+
+  function populatePasswordInputs() {
+    const aInp = document.getElementById("cfgAdminPass");
+    const cInp = document.getElementById("cfgCleanerPass");
+    if (aInp) aInp.value = activeAdminPass;
+    if (cInp) cInp.value = activeCleanerPass;
+  }
+
+  async function refreshAuthFromCloud() {
+    if (!SYNC_URL || !SYNC_SECRET) return;
+    try {
+      const r = await fetch(
+        SYNC_URL + "?action=get&secret=" + encodeURIComponent(SYNC_SECRET)
+      );
+      const j = await r.json();
+      if (j && j.ok && Array.isArray(j.data)) {
+        catalog = mergeCatalogs(catalog, j.data);
+        persistCatalog();
+        extractAuthFromCatalog();
+      }
+    } catch (e) {
+      // Fallback to cached local catalog if offline
+      extractAuthFromCatalog();
+    }
+  }
+
+  function savePasswordsToCloud() {
+    if (!isCleanerMode) return;
+    const aInp = document.getElementById("cfgAdminPass");
+    const cInp = document.getElementById("cfgCleanerPass");
+    const newAdmin = aInp ? aInp.value.trim() : "";
+    const newCleaner = cInp ? cInp.value.trim() : "";
+
+    if (!newAdmin || !newCleaner) {
+      alert("Both Admin and Cleaner passwords must be non-empty.");
+      return;
+    }
+    if (newAdmin === newCleaner) {
+      alert("Admin and Cleaner passwords must be different.");
+      return;
+    }
+
+    activeAdminPass = newAdmin;
+    activeCleanerPass = newCleaner;
+
+    const now = Date.now();
+    let authItem = catalog.find(function(x) { return x && x.cid === AUTH_CID; });
+    if (authItem) {
+      authItem.adminPass = newAdmin;
+      authItem.cleanerPass = newCleaner;
+      authItem.deleted = true;
+      authItem.updated = now;
+    } else {
+      catalog.push({
+        cid: AUTH_CID,
+        deleted: true,
+        updated: now,
+        adminPass: newAdmin,
+        cleanerPass: newCleaner
+      });
+    }
+
+    persistCatalog();
+    const st = document.getElementById("cleanerSettingsStatus");
+    if (st) st.textContent = "Saving passwords to Google Drive...";
+    syncNow().then(function() {
+      if (st) st.textContent = "Passwords saved and synced at " + new Date().toLocaleTimeString() + ".";
+    });
+  }
+
   function checkLoginPassword(pass) {
     const clean = String(pass || "").replace(/\s+/g, "");
-    if (clean === CLEANER_PASSWORD) {
+    if (!clean) return false;
+    if (activeCleanerPass && clean === activeCleanerPass) {
       isCleanerMode = true;
       show("cleanerBadge", true);
       show("cleanerSettingsCard", true);
       loadCleanerSettings();
+      populatePasswordInputs();
       return true;
     }
-    if (clean === ADMIN_PASSWORD) {
+    if (activeAdminPass && clean === activeAdminPass) {
       isCleanerMode = false;
       show("cleanerBadge", false);
       show("cleanerSettingsCard", false);
@@ -613,11 +709,30 @@ button:disabled {opacity:.5}
     return false;
   }
 
-  function adminLogin() {
+  async function adminLogin() {
     const passEl = document.getElementById("adminPass");
+    const btnEl = document.getElementById("adminLoginBtn");
     const pass = passEl ? passEl.value : "";
+
+    if (!activeAdminPass && !activeCleanerPass) {
+      setLoginMessage("Checking credentials...");
+      if (btnEl) btnEl.disabled = true;
+      await refreshAuthFromCloud();
+      if (btnEl) btnEl.disabled = false;
+    } else if (!checkLoginPassword(pass)) {
+      // If local cache didn't match, try refreshing from cloud once in case password changed
+      setLoginMessage("Verifying...");
+      if (btnEl) btnEl.disabled = true;
+      await refreshAuthFromCloud();
+      if (btnEl) btnEl.disabled = false;
+    }
+
     if (!checkLoginPassword(pass)) {
-      setLoginMessage("Incorrect password. Entered: [" + pass + "]");
+      if (!activeAdminPass && !activeCleanerPass) {
+        setLoginMessage("No password configured on server. Add AUTH record to Drive JSON or check connection.");
+      } else {
+        setLoginMessage("Incorrect password. Entered: [" + pass + "]");
+      }
       return;
     }
 
@@ -641,11 +756,23 @@ button:disabled {opacity:.5}
     if (inp) inp.value = "";
   }
 
-  function adminLoginFromWork() {
+  async function adminLoginFromWork() {
     const passEl = document.getElementById("linkedAdminPass");
+    const btnEl = document.getElementById("linkedAdminLoginBtn");
     const pass = passEl ? passEl.value : "";
+
     if (!checkLoginPassword(pass)) {
-      alert("Incorrect password: [" + pass + "]");
+      if (btnEl) btnEl.disabled = true;
+      await refreshAuthFromCloud();
+      if (btnEl) btnEl.disabled = false;
+    }
+
+    if (!checkLoginPassword(pass)) {
+      if (!activeAdminPass && !activeCleanerPass) {
+        alert("No password configured on server. Check connection or Drive JSON.");
+      } else {
+        alert("Incorrect password: [" + pass + "]");
+      }
       return;
     }
 
@@ -1253,6 +1380,7 @@ button:disabled {opacity:.5}
     } catch (e) {
       catalog = [];
     }
+    extractAuthFromCatalog();
     updateCatCount();
   }
 
@@ -1397,9 +1525,8 @@ button:disabled {opacity:.5}
             'sent ' + (x.sent || 0) + 'x' + (x.lastSent ? " (last " + formatDate(x.lastSent) + ")" : "") +
           '</div>' +
           '<div class="row">' +
-            '<button class="mini cat-send-btn" data-cid="' + x.cid + '" type="button">SEND</button>' +
-            '<button class="secondary mini cat-edit-btn" data-cid="' + x.cid + '" type="button">USE / EDIT</button>' +
-            '<button class="danger mini cat-del-btn" data-cid="' + x.cid + '" type="button">DELETE</button>' +
+            '<button class="mini cat-open-btn" data-cid="' + x.cid + '" type="button">OPEN</button>' +
+            (isCleanerMode ? '<button class="danger mini cat-del-btn" data-cid="' + x.cid + '" type="button">DELETE</button>' : '') +
           '</div>' +
         '</div>'
       );
@@ -1438,6 +1565,7 @@ button:disabled {opacity:.5}
   }
 
   function deleteFromCatalog(cid) {
+    if (!isCleanerMode) return;
     const entry = catalog.find(function(x) { return x.cid === cid && !x.deleted; });
     if (!entry) return;
 
@@ -1459,12 +1587,14 @@ button:disabled {opacity:.5}
   }
 
   function exportCatalog() {
+    if (!isCleanerMode) return;
     const blob = new Blob([JSON.stringify(catalog, null, 2)], { type: "application/json" });
     const stamp = new Date().toISOString().slice(0, 10);
     downloadImage(blob, "elmar_task7_templates_" + stamp + ".json");
   }
 
   function importCatalog(input) {
+    if (!isCleanerMode) return;
     const file = input.files && input.files[0];
     if (!file) return;
 
@@ -1474,10 +1604,11 @@ button:disabled {opacity:.5}
         const incoming = JSON.parse(reader.result);
         if (!Array.isArray(incoming)) throw new Error("Invalid template file.");
         const valid = incoming.filter(function(x) {
-          return x && x.cid && (x.deleted || Array.isArray(x.tasks));
+          return x && x.cid && (x.cid === AUTH_CID || x.deleted || Array.isArray(x.tasks));
         });
         catalog = mergeCatalogs(catalog, valid);
         persistCatalog();
+        extractAuthFromCatalog();
         renderCatalog();
         scheduleSync();
         alert("Imported " + valid.length + " templates.");
@@ -1672,6 +1803,7 @@ button:disabled {opacity:.5}
 
       catalog = mergeCatalogs(catalog, Array.isArray(j1.data) ? j1.data : []);
       persistCatalog();
+      extractAuthFromCatalog();
       renderCatalog();
 
       const r2 = await fetch(SYNC_URL, {
@@ -1744,6 +1876,7 @@ button:disabled {opacity:.5}
         if (Array.isArray(data.catalog)) {
           catalog = mergeCatalogs(catalog, data.catalog);
           persistCatalog();
+          extractAuthFromCatalog();
         }
         if (Array.isArray(data.reports)) {
           reports = data.reports;
@@ -1826,6 +1959,8 @@ button:disabled {opacity:.5}
       importCatalog(this);
     });
     document.getElementById("syncNowBtn").addEventListener("click", syncNow);
+    const savePassBtn = document.getElementById("savePasswordsBtn");
+    if (savePassBtn) savePassBtn.addEventListener("click", savePasswordsToCloud);
 
     document.getElementById("repSearch").addEventListener("input", renderReports);
     document.getElementById("syncReportsBtn").addEventListener("click", syncReportsNow);
@@ -1868,18 +2003,13 @@ button:disabled {opacity:.5}
     });
 
     document.getElementById("catList").addEventListener("click", function(e) {
-      const sendBtn = e.target.closest(".cat-send-btn");
-      if (sendBtn) {
-        sendFromCatalog(Number(sendBtn.getAttribute("data-cid")));
-        return;
-      }
-      const editBtn = e.target.closest(".cat-edit-btn");
-      if (editBtn) {
-        editFromCatalog(Number(editBtn.getAttribute("data-cid")));
+      const openBtn = e.target.closest(".cat-open-btn");
+      if (openBtn) {
+        editFromCatalog(Number(openBtn.getAttribute("data-cid")));
         return;
       }
       const delBtn = e.target.closest(".cat-del-btn");
-      if (delBtn) {
+      if (delBtn && isCleanerMode) {
         deleteFromCatalog(Number(delBtn.getAttribute("data-cid")));
       }
     });
@@ -1895,6 +2025,7 @@ button:disabled {opacity:.5}
   loadCatalog();
   loadReportsLocal();
   loadCleanerSettings();
+  refreshAuthFromCloud();
   loadWorkOrder();
 })();
 </script>
