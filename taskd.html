@@ -231,13 +231,19 @@ button:disabled {opacity:.5}
 <!-- ADMIN PANEL -->
 <section id="admin" class="hidden">
   <div id="cleanerFormatBox" class="card no-print hidden">
-    <h2>REPORT SETTINGS</h2>
+    <h2>REPORT SETTINGS &amp; ADMIN PASSWORD</h2>
     <label for="reportFormatSelect">Central worker report format</label>
     <select id="reportFormatSelect" style="width:100%;padding:12px;border-radius:8px;background:#091321;color:white;border:1px solid var(--line)">
       <option value="JPG">JPG image</option><option value="PDF">PDF document</option>
     </select>
     <button id="saveReportFormatBtn" class="full green" type="button">SAVE GLOBAL FORMAT</button>
     <p class="small">This setting applies to every worker after they open the work order.</p>
+
+    <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+
+    <label for="cleanerAdminPassInput">Admin password (plain text in Google Drive JSON)</label>
+    <input id="cleanerAdminPassInput" type="text" autocomplete="off" placeholder="Enter admin password (e.g. 1234)">
+    <button id="saveCleanerAdminPassBtn" class="full secondary" type="button">SAVE ADMIN PASSWORD</button>
     <p id="cleanerFormatStatus" class="notice"></p>
   </div>
 
@@ -1642,11 +1648,36 @@ button:disabled {opacity:.5}
       const j = await r.json(); if (!j.ok) throw new Error(j.error || "Config load failed");
       REPORT_FORMAT = (j.data && j.data.reportFormat) || "JPG";
       const sel = document.getElementById("reportFormatSelect"); if (sel) sel.value = REPORT_FORMAT;
+      if (isCleanerMode && j.data && typeof j.data.adminPassword === "string") {
+        const passInp = document.getElementById("cleanerAdminPassInput");
+        if (passInp) passInp.value = j.data.adminPassword;
+      }
       show("cleanerFormatBox", isCleanerMode);
       show("adminPasswordBox", !isCleanerMode);
     } catch (e) {
       const el = document.getElementById("cleanerFormatStatus") || document.getElementById("accountStatus");
       if (el) el.textContent = "Settings load failed: " + e.message;
+    }
+  }
+
+  async function saveCleanerAdminPassword() {
+    const inp = document.getElementById("cleanerAdminPassInput");
+    const statusEl = document.getElementById("cleanerFormatStatus");
+    const newPass = inp ? inp.value : "";
+    try {
+      const r = await fetch(SYNC_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "setAdminPassword",
+          session: SESSION_TOKEN,
+          adminPassword: newPass
+        })
+      });
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.error || "Admin password save failed");
+      if (statusEl) statusEl.textContent = "Admin password updated in Google Drive JSON.";
+    } catch (e) {
+      if (statusEl) statusEl.textContent = e.message;
     }
   }
 
@@ -1698,6 +1729,7 @@ button:disabled {opacity:.5}
     document.getElementById("toggleChangePassBtn").addEventListener("click", toggleChangePasswordDrawer);
     document.getElementById("changeAdminPasswordBtn").addEventListener("click", changeAdminPassword);
     document.getElementById("saveReportFormatBtn").addEventListener("click", saveReportFormat);
+    document.getElementById("saveCleanerAdminPassBtn").addEventListener("click", saveCleanerAdminPassword);
     document.getElementById("openReportsBtn").addEventListener("click", openReports);
     document.getElementById("addTaskBtn").addEventListener("click", addTask);
     document.getElementById("newTask").addEventListener("keydown", function(e) {
