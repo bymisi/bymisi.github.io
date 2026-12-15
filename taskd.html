@@ -124,6 +124,22 @@ button:disabled {opacity:.5}
 .row {display:flex;gap:7px}
 .row > button {flex:1}
 .mini {padding:10px 6px;font-size:13px}
+.tiny-pass-btn {
+  background:transparent;
+  color:var(--muted);
+  border:1px solid var(--line);
+  padding:6px 10px;
+  font-size:12px;
+  font-weight:normal;
+  border-radius:7px;
+}
+.pass-drawer {
+  margin-top:10px;
+  padding:12px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:10px;
+}
 .danger {background:#922f38}
 .cat-item {
   padding:13px;background:#0a1726;
@@ -214,21 +230,15 @@ button:disabled {opacity:.5}
 
 <!-- ADMIN PANEL -->
 <section id="admin" class="hidden">
-  <div class="card no-print">
-    <h2>ACCOUNT & REPORT SETTINGS</h2>
-    <div id="adminPasswordBox"><label for="newAdminPassword">Optional: change admin password</label>
-    <p class="small">You can keep using your current password. Change it only if you choose to.</p>
-    <input id="newAdminPassword" type="password" autocomplete="new-password" placeholder="New password (minimum 6 characters)">
-    <button id="changeAdminPasswordBtn" class="full secondary" type="button">CHANGE ADMIN PASSWORD</button></div>
-    <div id="cleanerFormatBox" class="hidden">
-      <label for="reportFormatSelect">Central worker report format</label>
-      <select id="reportFormatSelect" style="width:100%;padding:12px;border-radius:8px;background:#091321;color:white;border:1px solid var(--line)">
-        <option value="JPG">JPG image</option><option value="PDF">PDF document</option>
-      </select>
-      <button id="saveReportFormatBtn" class="full green" type="button">SAVE GLOBAL FORMAT</button>
-      <p class="small">This setting applies to every worker after they open the work order.</p>
-    </div>
-    <p id="accountStatus" class="notice"></p>
+  <div id="cleanerFormatBox" class="card no-print hidden">
+    <h2>REPORT SETTINGS</h2>
+    <label for="reportFormatSelect">Central worker report format</label>
+    <select id="reportFormatSelect" style="width:100%;padding:12px;border-radius:8px;background:#091321;color:white;border:1px solid var(--line)">
+      <option value="JPG">JPG image</option><option value="PDF">PDF document</option>
+    </select>
+    <button id="saveReportFormatBtn" class="full green" type="button">SAVE GLOBAL FORMAT</button>
+    <p class="small">This setting applies to every worker after they open the work order.</p>
+    <p id="cleanerFormatStatus" class="notice"></p>
   </div>
 
   <div class="card no-print">
@@ -289,6 +299,16 @@ button:disabled {opacity:.5}
     <button id="copyLinkBtn" class="full" type="button">
       COPY LINK
     </button>
+  </div>
+
+  <div id="adminPasswordBox" class="no-print" style="margin-top:18px;text-align:right">
+    <button id="toggleChangePassBtn" class="tiny-pass-btn" type="button">change password</button>
+    <div id="changePassDrawer" class="pass-drawer hidden" style="text-align:left">
+      <label for="newAdminPassword" style="margin-top:0">New admin password (any length)</label>
+      <input id="newAdminPassword" type="text" autocomplete="off" placeholder="Enter new password">
+      <button id="changeAdminPasswordBtn" class="full secondary mini" type="button">SAVE TO GOOGLE SYNC</button>
+      <p id="accountStatus" class="notice"></p>
+    </div>
   </div>
 </section>
 
@@ -1624,23 +1644,48 @@ button:disabled {opacity:.5}
       const sel = document.getElementById("reportFormatSelect"); if (sel) sel.value = REPORT_FORMAT;
       show("cleanerFormatBox", isCleanerMode);
       show("adminPasswordBox", !isCleanerMode);
-    } catch (e) { document.getElementById("accountStatus").textContent = "Settings load failed: " + e.message; }
+    } catch (e) {
+      const el = document.getElementById("cleanerFormatStatus") || document.getElementById("accountStatus");
+      if (el) el.textContent = "Settings load failed: " + e.message;
+    }
   }
+
   async function saveReportFormat() {
     const format = document.getElementById("reportFormatSelect").value;
     try {
       const r = await fetch(SYNC_URL, {method:"POST", body:JSON.stringify({action:"setConfig",session:SESSION_TOKEN,reportFormat:format})});
       const j = await r.json(); if (!j.ok) throw new Error(j.error || "Save failed");
-      REPORT_FORMAT = format; document.getElementById("accountStatus").textContent = "Global format saved: " + format;
-    } catch (e) { document.getElementById("accountStatus").textContent = "Save failed: " + e.message; }
+      REPORT_FORMAT = format;
+      const el = document.getElementById("cleanerFormatStatus");
+      if (el) el.textContent = "Global format saved: " + format;
+    } catch (e) {
+      const el = document.getElementById("cleanerFormatStatus");
+      if (el) el.textContent = "Save failed: " + e.message;
+    }
   }
+
+  function toggleChangePasswordDrawer() {
+    const drawer = document.getElementById("changePassDrawer");
+    if (!drawer) return;
+    const willOpen = drawer.classList.contains("hidden");
+    show("changePassDrawer", willOpen);
+    if (willOpen) {
+      const inp = document.getElementById("newAdminPassword");
+      if (inp) inp.focus();
+    }
+  }
+
   async function changeAdminPassword() {
     const input = document.getElementById("newAdminPassword");
+    const statusEl = document.getElementById("accountStatus");
     try {
       const r = await fetch(SYNC_URL, {method:"POST",body:JSON.stringify({action:"changePassword",session:SESSION_TOKEN,newPassword:input.value})});
       const j = await r.json(); if (!j.ok) throw new Error(j.error || "Password change failed");
-      input.value = ""; document.getElementById("accountStatus").textContent = "Admin password changed successfully.";
-    } catch (e) { document.getElementById("accountStatus").textContent = e.message; }
+      input.value = "";
+      if (statusEl) statusEl.textContent = "Admin password synced successfully.";
+    } catch (e) {
+      if (statusEl) statusEl.textContent = e.message;
+    }
   }
 
   function bindEvents() {
@@ -1650,6 +1695,7 @@ button:disabled {opacity:.5}
     });
 
     document.getElementById("openCatalogBtn").addEventListener("click", openCatalog);
+    document.getElementById("toggleChangePassBtn").addEventListener("click", toggleChangePasswordDrawer);
     document.getElementById("changeAdminPasswordBtn").addEventListener("click", changeAdminPassword);
     document.getElementById("saveReportFormatBtn").addEventListener("click", saveReportFormat);
     document.getElementById("openReportsBtn").addEventListener("click", openReports);
