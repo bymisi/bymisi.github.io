@@ -225,6 +225,37 @@ button:disabled {opacity:.5}
     </div>
   </div>
 
+  <!-- CLEANER SETTINGS (only visible in Cleaner mode) -->
+  <div id="cleanerSettingsCard" class="card no-print hidden">
+    <h2>CLEANER SETTINGS</h2>
+    <p class="small" style="margin-top:-8px;margin-bottom:12px">
+      These options are only available in Cleaner mode. They control how worker reports are generated and allow full data import/export.
+    </p>
+
+    <label for="exportFormat">Worker Report Export Format</label>
+    <select id="exportFormat" style="width:100%;padding:13px;border-radius:8px;border:1px solid var(--line);background:#091321;color:white;font-size:16px;">
+      <option value="jpg95">JPG – High quality (95%)</option>
+      <option value="jpg70">JPG – Smaller file (70%)</option>
+      <option value="png">PNG – Lossless</option>
+      <option value="pdf">PDF – Document</option>
+    </select>
+    <p class="small" style="margin-top:6px">This format is used automatically when the worker presses “SAVE WORK REPORT”.</p>
+
+    <div class="row" style="margin-top:16px">
+      <button id="cleanerExportReportsBtn" class="secondary mini" type="button">EXPORT REPORTS (JSON)</button>
+      <button id="cleanerImportReportsBtn" class="secondary mini" type="button">IMPORT REPORTS (JSON)</button>
+    </div>
+    <input id="cleanerImportFile" type="file" accept=".json,application/json" class="hidden">
+
+    <div class="row" style="margin-top:8px">
+      <button id="cleanerExportAllBtn" class="secondary mini" type="button">EXPORT ALL DATA</button>
+      <button id="cleanerImportAllBtn" class="secondary mini" type="button">IMPORT ALL DATA</button>
+    </div>
+    <input id="cleanerImportAllFile" type="file" accept=".json,application/json" class="hidden">
+
+    <p id="cleanerSettingsStatus" class="notice"></p>
+  </div>
+
   <div class="card">
     <h2>CREATE WORK ORDER</h2>
     <p id="editingInfo" class="small"></p>
@@ -492,6 +523,7 @@ button:disabled {opacity:.5}
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
 <script>
 (function() {
@@ -501,12 +533,14 @@ button:disabled {opacity:.5}
   const CLEANER_PASSWORD = "198535";
   const CATALOG_KEY = "elmarTask7_templates_v1";
   const REPORTS_KEY = "elmarTask7_reports_v1";
+  const CLEANER_SETTINGS_KEY = "elmarTask7_cleanerSettings_v1";
   const SYNC_URL = "https://script.google.com/macros/s/AKfycbxBwlBqvr6-wiIa2bmwrxZwqeBJ4PKfrtni_yrZeEd4ky5KxXVbhy3YWA8XsH1zbVlJuw/exec";
   const SYNC_SECRET = "ElmarTask7Kulcs";
   // The hub handles short links too, so it uses the same URL.
   const ORDERS_URL = SYNC_URL;
 
   let isCleanerMode = false;
+  let cleanerSettings = { exportFormat: "jpg95" };
   let tasks = [];
   let workData = null;
   let linkPending = false;
@@ -541,16 +575,39 @@ button:disabled {opacity:.5}
     });
   }
 
+  function loadCleanerSettings() {
+    try {
+      const raw = localStorage.getItem(CLEANER_SETTINGS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          cleanerSettings = Object.assign({ exportFormat: "jpg95" }, parsed);
+        }
+      }
+    } catch (e) {}
+    const sel = document.getElementById("exportFormat");
+    if (sel) sel.value = cleanerSettings.exportFormat || "jpg95";
+  }
+
+  function saveCleanerSettings() {
+    try {
+      localStorage.setItem(CLEANER_SETTINGS_KEY, JSON.stringify(cleanerSettings));
+    } catch (e) {}
+  }
+
   function checkLoginPassword(pass) {
     const clean = String(pass || "").replace(/\s+/g, "");
     if (clean === CLEANER_PASSWORD) {
       isCleanerMode = true;
       show("cleanerBadge", true);
+      show("cleanerSettingsCard", true);
+      loadCleanerSettings();
       return true;
     }
     if (clean === ADMIN_PASSWORD) {
       isCleanerMode = false;
       show("cleanerBadge", false);
+      show("cleanerSettingsCard", false);
       return true;
     }
     return false;
@@ -1053,6 +1110,8 @@ button:disabled {opacity:.5}
     button.disabled = true;
     button.textContent = "SAVING & CREATING REPORT...";
 
+    const format = (cleanerSettings && cleanerSettings.exportFormat) || "jpg95";
+
     try {
       updateWorkerComments();
       document.getElementById("finishDate").textContent = new Date().toLocaleString();
@@ -1067,14 +1126,41 @@ button:disabled {opacity:.5}
         logging: false
       });
 
-      const blob = await new Promise(function(resolve) {
-        canvas.toBlob(resolve, "image/jpeg", 0.95);
-      });
-
-      if (!blob) throw new Error("Image creation failed.");
-
       const safeName = (workData.store || "Work_Order").replace(/[^a-z0-9_-]/gi, "_");
-      const file = new File([blob], "Elmar_Task7_Report_" + safeName + ".jpg", { type: "image/jpeg" });
+      let blob, fileName, mimeType, file;
+
+      if (format === "pdf") {
+        if (typeof jspdf === "undefined" || !jspdf.jsPDF) {
+          throw new Error("PDF library unavailable");
+        }
+        const imgData = canvas.toDataURL("image/jpeg", 0.92);
+        const pdf = new jspdf.jsPDF({
+          orientation: canvas.width > canvas.height ? "landscape" : "portrait",
+          unit: "px",
+          format: [canvas.width, canvas.height]
+        });
+        pdf.addImage(imgData, "JPEG", 0, 0, canvas.width, canvas.height);
+        blob = pdf.output("blob");
+        fileName = "Elmar_Task7_Report_" + safeName + ".pdf";
+        mimeType = "application/pdf";
+      } else if (format === "png") {
+        blob = await new Promise(function(resolve) {
+          canvas.toBlob(resolve, "image/png");
+        });
+        fileName = "Elmar_Task7_Report_" + safeName + ".png";
+        mimeType = "image/png";
+      } else {
+        const quality = format === "jpg70" ? 0.70 : 0.95;
+        blob = await new Promise(function(resolve) {
+          canvas.toBlob(resolve, "image/jpeg", quality);
+        });
+        fileName = "Elmar_Task7_Report_" + safeName + ".jpg";
+        mimeType = "image/jpeg";
+      }
+
+      if (!blob) throw new Error("File creation failed.");
+
+      file = new File([blob], fileName, { type: mimeType });
 
       if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
         status.textContent = "Opening your phone's sharing menu...";
@@ -1083,22 +1169,23 @@ button:disabled {opacity:.5}
           text: "Work report - " + (workData.store || "Work Order") + " | Worker: " + worker,
           files: [file]
         });
-        status.textContent = "Report logged and shared.";
+        status.textContent = "Report logged and shared (" + format.toUpperCase() + ").";
       } else {
-        downloadImage(blob, file.name);
-        status.textContent = "Report logged & JPG downloaded. Please share it via WhatsApp.";
+        downloadImage(blob, fileName);
+        status.textContent = "Report logged & " + format.toUpperCase() + " downloaded. Please share it via WhatsApp.";
       }
     } catch (error) {
       if (error && error.name === "AbortError") {
         status.textContent = "Sharing cancelled, but report was saved.";
       } else {
         console.error(error);
-        status.textContent = "Sharing unavailable. Trying JPG download...";
+        status.textContent = "Sharing unavailable. Trying download...";
         try {
           const element = document.getElementById("reportArea");
           const canvas = await html2canvas(element, { scale: 2, backgroundColor: "#080e19" });
+          const quality = format === "jpg70" ? 0.70 : 0.95;
           const blob = await new Promise(function(resolve) {
-            canvas.toBlob(resolve, "image/jpeg", 0.95);
+            canvas.toBlob(resolve, "image/jpeg", quality);
           });
           if (!blob) throw new Error("Image creation failed.");
           downloadImage(blob, "Elmar_Task7_Report_" + (workData.id || Date.now()) + ".jpg");
@@ -1602,6 +1689,82 @@ button:disabled {opacity:.5}
     }
   }
 
+  function cleanerExportReports() {
+    const blob = new Blob([JSON.stringify(reports, null, 2)], { type: "application/json" });
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadImage(blob, "elmar_task7_reports_" + stamp + ".json");
+    const st = document.getElementById("cleanerSettingsStatus");
+    if (st) st.textContent = "Reports exported (" + reports.length + " entries).";
+  }
+
+  function cleanerImportReports(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function() {
+      try {
+        const incoming = JSON.parse(reader.result);
+        if (!Array.isArray(incoming)) throw new Error("Invalid reports file.");
+        reports = incoming;
+        persistReports();
+        renderReports();
+        const st = document.getElementById("cleanerSettingsStatus");
+        if (st) st.textContent = "Imported " + incoming.length + " reports.";
+      } catch (e) {
+        alert("Import failed: " + e.message);
+      }
+      input.value = "";
+    };
+    reader.readAsText(file);
+  }
+
+  function cleanerExportAll() {
+    const data = {
+      version: 1,
+      exportedAt: Date.now(),
+      catalog: catalog,
+      reports: reports,
+      cleanerSettings: cleanerSettings
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadImage(blob, "elmar_task7_full_backup_" + stamp + ".json");
+    const st = document.getElementById("cleanerSettingsStatus");
+    if (st) st.textContent = "Full backup exported.";
+  }
+
+  function cleanerImportAll(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function() {
+      try {
+        const data = JSON.parse(reader.result);
+        if (!data || typeof data !== "object") throw new Error("Invalid backup file.");
+        if (Array.isArray(data.catalog)) {
+          catalog = mergeCatalogs(catalog, data.catalog);
+          persistCatalog();
+        }
+        if (Array.isArray(data.reports)) {
+          reports = data.reports;
+          persistReports();
+        }
+        if (data.cleanerSettings && typeof data.cleanerSettings === "object") {
+          cleanerSettings = Object.assign({ exportFormat: "jpg95" }, data.cleanerSettings);
+          saveCleanerSettings();
+          loadCleanerSettings();
+        }
+        const st = document.getElementById("cleanerSettingsStatus");
+        if (st) st.textContent = "Full backup imported successfully.";
+        alert("Full backup imported.");
+      } catch (e) {
+        alert("Import failed: " + e.message);
+      }
+      input.value = "";
+    };
+    reader.readAsText(file);
+  }
+
   function bindEvents() {
     document.getElementById("adminLoginBtn").addEventListener("click", adminLogin);
     document.getElementById("adminPass").addEventListener("keydown", function(e) {
@@ -1610,6 +1773,31 @@ button:disabled {opacity:.5}
 
     document.getElementById("openCatalogBtn").addEventListener("click", openCatalog);
     document.getElementById("openReportsBtn").addEventListener("click", openReports);
+
+    // Cleaner Settings events
+    const exportFormatSel = document.getElementById("exportFormat");
+    if (exportFormatSel) {
+      exportFormatSel.addEventListener("change", function() {
+        cleanerSettings.exportFormat = this.value;
+        saveCleanerSettings();
+        const st = document.getElementById("cleanerSettingsStatus");
+        if (st) st.textContent = "Export format saved: " + this.value.toUpperCase();
+      });
+    }
+    document.getElementById("cleanerExportReportsBtn").addEventListener("click", cleanerExportReports);
+    document.getElementById("cleanerImportReportsBtn").addEventListener("click", function() {
+      document.getElementById("cleanerImportFile").click();
+    });
+    document.getElementById("cleanerImportFile").addEventListener("change", function() {
+      cleanerImportReports(this);
+    });
+    document.getElementById("cleanerExportAllBtn").addEventListener("click", cleanerExportAll);
+    document.getElementById("cleanerImportAllBtn").addEventListener("click", function() {
+      document.getElementById("cleanerImportAllFile").click();
+    });
+    document.getElementById("cleanerImportAllFile").addEventListener("change", function() {
+      cleanerImportAll(this);
+    });
     document.getElementById("addTaskBtn").addEventListener("click", addTask);
     document.getElementById("newTask").addEventListener("keydown", function(e) {
       if (e.key === "Enter") {
@@ -1706,6 +1894,7 @@ button:disabled {opacity:.5}
   bindEvents();
   loadCatalog();
   loadReportsLocal();
+  loadCleanerSettings();
   loadWorkOrder();
 })();
 </script>
