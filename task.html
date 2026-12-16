@@ -250,7 +250,7 @@ button:disabled {opacity:.5}
       <option value="png">PNG – Lossless</option>
       <option value="pdf">PDF – Document</option>
     </select>
-    <p class="small" style="margin-top:6px">This format is used automatically when the worker presses “SUBMIT WORK REPORT”.</p>
+    <p class="small" style="margin-top:6px">This format is used automatically when the worker presses “SAVE WORK REPORT”.</p>
 
     <div class="row" style="margin-top:16px">
       <button id="cleanerExportReportsBtn" class="secondary mini" type="button">EXPORT REPORTS (JSON)</button>
@@ -477,7 +477,7 @@ button:disabled {opacity:.5}
     </div>
 
     <button id="saveReportBtn" class="full green" type="button">
-      SUBMIT WORK REPORT
+      SAVE WORK REPORT
     </button>
 
     <button id="printReportBtn" class="full secondary" type="button">
@@ -559,6 +559,7 @@ button:disabled {opacity:.5}
   const CATALOG_KEY = "elmarTask7_templates_v1";
   const REPORTS_KEY = "elmarTask7_reports_v1";
   const CLEANER_SETTINGS_KEY = "elmarTask7_cleanerSettings_v1";
+  const DAILY_DRAFT_KEY = "elmarTask7_dailyDraft_v1";
   const SYNC_URL = "https://script.google.com/macros/s/AKfycbxBwlBqvr6-wiIa2bmwrxZwqeBJ4PKfrtni_yrZeEd4ky5KxXVbhy3YWA8XsH1zbVlJuw/exec";
   const SYNC_SECRET = "ElmarTask7Kulcs";
   // The hub handles short links too, so it uses the same URL.
@@ -579,6 +580,99 @@ button:disabled {opacity:.5}
   let syncTimer = null;
   let syncing = false;
   let syncingReports = false;
+
+  function getTodayKey() {
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+    return yyyy + "-" + mm + "-" + dd;
+  }
+
+  function clearDailyDraft() {
+    try {
+      localStorage.removeItem(DAILY_DRAFT_KEY);
+    } catch (e) {}
+  }
+
+  function saveDailyDraft() {
+    try {
+      const storeEl = document.getElementById("store");
+      const locEl = document.getElementById("location");
+      const infoEl = document.getElementById("info");
+      if (!storeEl || !locEl || !infoEl) return;
+
+      const draftData = {
+        dateKey: getTodayKey(),
+        store: storeEl.value,
+        location: locEl.value,
+        info: infoEl.value,
+        tasks: tasks.slice(),
+        cid: currentCid || null,
+        snapshot: loadedTemplateSnapshot ? {
+          store: loadedTemplateSnapshot.store || "",
+          location: loadedTemplateSnapshot.location || ""
+        } : null,
+        updatedAt: Date.now()
+      };
+
+      const hasContent =
+        draftData.store.trim() !== "" ||
+        draftData.location.trim() !== "" ||
+        draftData.info.trim() !== "" ||
+        draftData.tasks.length > 0;
+
+      if (!hasContent) {
+        clearDailyDraft();
+        return;
+      }
+
+      localStorage.setItem(DAILY_DRAFT_KEY, JSON.stringify(draftData));
+    } catch (e) {}
+  }
+
+  function restoreTodayDraftIfAvailable() {
+    try {
+      const raw = localStorage.getItem(DAILY_DRAFT_KEY);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return false;
+      if (parsed.dateKey !== getTodayKey()) {
+        clearDailyDraft();
+        return false;
+      }
+
+      const draftTasks = Array.isArray(parsed.tasks) ? parsed.tasks.slice() : [];
+      const draftStore = parsed.store || "";
+      const draftLocation = parsed.location || "";
+      const draftInfo = parsed.info || "";
+
+      const hasContent =
+        draftStore.trim() !== "" ||
+        draftLocation.trim() !== "" ||
+        draftInfo.trim() !== "" ||
+        draftTasks.length > 0;
+
+      if (!hasContent) return false;
+
+      currentCid = parsed.cid || null;
+      loadedTemplateSnapshot = parsed.snapshot ? {
+        store: parsed.snapshot.store || "",
+        location: parsed.snapshot.location || ""
+      } : null;
+
+      document.getElementById("store").value = draftStore;
+      document.getElementById("location").value = draftLocation;
+      document.getElementById("info").value = draftInfo;
+      tasks = draftTasks;
+      renderEditor();
+      updateEditingInfo();
+      document.getElementById("newTask").value = "";
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
 
   function show(id, visible) {
     const el = document.getElementById(id);
@@ -805,7 +899,10 @@ button:disabled {opacity:.5}
   }
 
   function populateAdminEditor() {
-    if (!workData) return;
+    if (!workData) {
+      restoreTodayDraftIfAvailable();
+      return;
+    }
 
     currentCid = workData.cid || null;
     loadedTemplateSnapshot = {
@@ -829,6 +926,7 @@ button:disabled {opacity:.5}
     tasks.push(value);
     input.value = "";
     renderEditor();
+    saveDailyDraft();
   }
 
   function renderEditor() {
@@ -860,11 +958,13 @@ button:disabled {opacity:.5}
     tasks[i] = tasks[target];
     tasks[target] = temp;
     renderEditor();
+    saveDailyDraft();
   }
 
   function removeTask(i) {
     tasks.splice(i, 1);
     renderEditor();
+    saveDailyDraft();
   }
 
   function openPreview() {
@@ -983,6 +1083,7 @@ button:disabled {opacity:.5}
     }
 
     saveToCatalog(true);
+    clearDailyDraft();
 
     loadedTemplateSnapshot = {
       store: store,
@@ -1213,6 +1314,7 @@ button:disabled {opacity:.5}
       rid: Date.now() + "_" + Math.random().toString(36).slice(2, 6),
       submittedAt: Date.now(),
       workId: workData.id || null,
+      workCid: workData.cid || null,
       store: workData.store || "(Unnamed project)",
       location: workData.location || "",
       info: workData.info || "",
@@ -1349,7 +1451,7 @@ button:disabled {opacity:.5}
       }
     } finally {
       button.disabled = false;
-      button.textContent = "SUBMIT WORK REPORT";
+      button.textContent = "SAVE WORK REPORT";
     }
   }
 
@@ -1479,6 +1581,7 @@ button:disabled {opacity:.5}
   }
 
   function newBlankOrder() {
+    clearDailyDraft();
     currentCid = null;
     loadedTemplateSnapshot = null;
     tasks = [];
@@ -1689,6 +1792,118 @@ button:disabled {opacity:.5}
     window.scrollTo(0, 0);
   }
 
+  function buildOrderFromReport(r) {
+    const rawTasks = Array.isArray(r.tasks)
+      ? r.tasks.map(function(t) {
+          if (typeof t === "string") return t;
+          return (t && t.text) ? String(t.text) : "";
+        }).filter(Boolean)
+      : [];
+    return {
+      store: r.store || "",
+      location: r.location || "",
+      info: r.info || "",
+      tasks: rawTasks,
+      id: Date.now(),
+      cid: r.workCid || null
+    };
+  }
+
+  async function generateLinkFromData(orderData, forceLong) {
+    const useLong = forceLong === true;
+    if (!orderData || !Array.isArray(orderData.tasks) || !orderData.tasks.length) {
+      alert("This report has no tasks to generate a link from.");
+      return;
+    }
+
+    const baseUrl = new URL(location.href);
+    baseUrl.search = "";
+    baseUrl.hash = "";
+
+    const resultEl = document.getElementById("result");
+    const kindEl = document.getElementById("linkKind");
+    linkPending = true;
+    resultEl.textContent = "Creating link...";
+    if (kindEl) kindEl.textContent = "";
+    show("shareBox", true);
+    document.getElementById("shareBox").scrollIntoView({ behavior: "smooth" });
+
+    let link = "";
+    let kind = "";
+    let serverError = "";
+
+    if (useLong) {
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(orderData))));
+      link = baseUrl.href + "?work=" + encoded;
+      kind = "Full self-contained offline link (Base64 ?work= format, no server needed).";
+    } else {
+      try {
+        const id = await storeOrderOnServer(orderData);
+        link = baseUrl.href + "?w=" + encodeURIComponent(id);
+        kind = "Short link (needs internet when opened).";
+      } catch (e) {
+        link = "";
+        serverError = (e && e.message) ? e.message : String(e);
+      }
+
+      if (!link) {
+        try {
+          const z = await packOrder(orderData);
+          link = baseUrl.href + "?z=" + z;
+          kind = "Offline link (short link failed: " + serverError + ").";
+        } catch (e) {
+          const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(orderData))));
+          link = baseUrl.href + "?work=" + encoded;
+          kind = "Long link (old format).";
+        }
+      }
+    }
+
+    resultEl.textContent = link;
+    if (kindEl) kindEl.textContent = kind;
+    linkPending = false;
+  }
+
+  async function resendReportOrder(rid, forceLong) {
+    if (!isCleanerMode) return;
+    const r = reports.find(function(item) { return String(item.rid) === String(rid); });
+    if (!r) return;
+    const orderData = buildOrderFromReport(r);
+    if (!orderData.tasks.length) {
+      alert("This report does not contain task items.");
+      return;
+    }
+    show("reportsSection", false);
+    show("admin", true);
+    await generateLinkFromData(orderData, forceLong);
+  }
+
+  function openReportInEditor(rid) {
+    const r = reports.find(function(item) { return String(item.rid) === String(rid); });
+    if (!r) return;
+    const orderData = buildOrderFromReport(r);
+    if (!orderData.tasks.length) {
+      alert("This report does not contain task items.");
+      return;
+    }
+
+    currentCid = null;
+    loadedTemplateSnapshot = null;
+    updateEditingInfo();
+
+    document.getElementById("store").value = orderData.store || "";
+    document.getElementById("location").value = orderData.location || "";
+    document.getElementById("info").value = orderData.info || "";
+    tasks = orderData.tasks.slice();
+    renderEditor();
+    document.getElementById("newTask").value = "";
+
+    show("shareBox", false);
+    show("reportsSection", false);
+    show("admin", true);
+    window.scrollTo(0, 0);
+  }
+
   function renderReports() {
     const q = (document.getElementById("repSearch").value || "").trim().toLowerCase();
 
@@ -1723,8 +1938,12 @@ button:disabled {opacity:.5}
         ? '<div class="rep-comment"><strong>Worker note:</strong> ' + escapeHTML(r.comments) + '</div>'
         : "";
 
-      const deleteBtn = isCleanerMode
-        ? '<button class="danger mini full rep-del-btn" data-rid="' + escapeHTML(r.rid) + '" style="margin-top:10px" type="button">DELETE REPORT (CLEANER MODE)</button>'
+      const cleanerActions = isCleanerMode
+        ? '<div class="row" style="margin-top:10px">' +
+            '<button class="green mini rep-short-btn" data-rid="' + escapeHTML(r.rid) + '" type="button">SHORT LINK</button>' +
+            '<button class="secondary mini rep-long-btn" data-rid="' + escapeHTML(r.rid) + '" type="button">LONG LINK</button>' +
+          '</div>' +
+          '<button class="danger mini full rep-del-btn" data-rid="' + escapeHTML(r.rid) + '" style="margin-top:8px" type="button">DELETE REPORT (CLEANER MODE)</button>'
         : "";
 
       return (
@@ -1738,7 +1957,8 @@ button:disabled {opacity:.5}
           '</div>' +
           '<ul class="rep-tasks">' + taskHtml + '</ul>' +
           commentHtml +
-          deleteBtn +
+          '<button class="secondary mini full rep-open-btn" data-rid="' + escapeHTML(r.rid) + '" style="margin-top:10px" type="button">OPEN</button>' +
+          cleanerActions +
         '</div>'
       );
     }).join("");
@@ -1982,6 +2202,10 @@ button:disabled {opacity:.5}
     document.getElementById("cleanerImportAllFile").addEventListener("change", function() {
       cleanerImportAll(this);
     });
+    ["store", "location", "info"].forEach(function(id) {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("input", saveDailyDraft);
+    });
     document.getElementById("addTaskBtn").addEventListener("click", addTask);
     document.getElementById("newTask").addEventListener("keydown", function(e) {
       if (e.key === "Enter") {
@@ -2069,6 +2293,21 @@ button:disabled {opacity:.5}
     });
 
     document.getElementById("repList").addEventListener("click", function(e) {
+      const openBtn = e.target.closest(".rep-open-btn");
+      if (openBtn) {
+        openReportInEditor(openBtn.getAttribute("data-rid"));
+        return;
+      }
+      const shortBtn = e.target.closest(".rep-short-btn");
+      if (shortBtn && isCleanerMode) {
+        resendReportOrder(shortBtn.getAttribute("data-rid"), false);
+        return;
+      }
+      const longBtn = e.target.closest(".rep-long-btn");
+      if (longBtn && isCleanerMode) {
+        resendReportOrder(longBtn.getAttribute("data-rid"), true);
+        return;
+      }
       const delBtn = e.target.closest(".rep-del-btn");
       if (!delBtn) return;
       deleteReport(delBtn.getAttribute("data-rid"));
