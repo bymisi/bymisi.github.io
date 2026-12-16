@@ -1,0 +1,2054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080e19">
+<title>Elmar Task7 Manager</title>
+
+<style>
+:root {
+  --bg:#080e19;
+  --panel:#111d2e;
+  --line:#263950;
+  --blue:#1688ff;
+  --green:#16c878;
+  --text:#edf5ff;
+  --muted:#91a5bd;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;padding:16px;
+  background:var(--bg);color:var(--text);
+  font-family:Arial,sans-serif;
+}
+main {max-width:650px;margin:auto}
+header {
+  text-align:center;padding:20px 5px;
+  border-bottom:1px solid var(--line);
+  margin-bottom:20px;
+}
+header h1 {margin:0;color:#38a2ff;font-size:26px}
+header p {color:var(--muted);font-size:12px}
+.card {
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:14px;padding:17px;
+  margin-bottom:15px;
+}
+h2 {font-size:17px;margin:0 0 15px}
+label {
+  display:block;color:var(--muted);
+  font-size:12px;margin:12px 0 6px;
+}
+input,textarea {
+  width:100%;padding:13px;
+  border-radius:8px;border:1px solid var(--line);
+  background:#091321;color:white;font-size:16px;
+}
+textarea {min-height:70px;resize:vertical}
+button {
+  border:0;border-radius:9px;padding:14px;
+  font-size:15px;font-weight:bold;
+  background:var(--blue);color:white;
+  cursor:pointer;
+}
+button:active {opacity:.75}
+button:disabled {opacity:.5}
+.full {width:100%;margin-top:12px}
+.green {background:#087e4d}
+.secondary {background:#263950}
+.task {
+  display:flex;align-items:center;gap:12px;
+  padding:13px;background:#0a1726;
+  border-radius:9px;margin:9px 0;
+  border:1px solid var(--line);
+}
+.task-order {
+  display:flex;flex-direction:column;gap:4px;flex-shrink:0;
+}
+.order-btn {
+  padding:4px 8px;font-size:11px;line-height:1;
+  border-radius:6px;background:#263950;color:#edf5ff;
+}
+.task input {
+  width:25px;height:25px;
+  accent-color:var(--green);
+  flex-shrink:0;
+}
+
+#checkTasks .task {
+  background:#922f38;
+  border-color:#b94a54;
+}
+#checkTasks .task span {
+  color:#ffffff;
+  text-decoration:none;
+}
+#checkTasks .task.done {
+  background:#087e4d;
+  border-color:#16c878;
+}
+#checkTasks .task.done span {
+  color:#ffffff;
+  text-decoration:none;
+}
+
+.small {font-size:12px;color:var(--muted)}
+.hidden {display:none!important}
+.progress {
+  height:9px;background:#263950;
+  border-radius:10px;overflow:hidden;
+}
+.bar {
+  height:100%;width:0;background:var(--green);
+}
+#result {
+  overflow-wrap:anywhere;color:#55c9ff;
+}
+.status {
+  text-align:center;
+  font-size:12px;
+  color:var(--muted);
+  margin-top:12px;
+}
+#workerComments {
+  min-height:110px;
+  line-height:1.5;
+}
+#reportComments {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  line-height:1.5;
+}
+.row {display:flex;gap:7px}
+.row > button {flex:1}
+.mini {padding:10px 6px;font-size:13px}
+.danger {background:#922f38}
+.cat-item {
+  padding:13px;background:#0a1726;
+  border-radius:9px;margin:9px 0;
+  border:1px solid var(--line);
+}
+.cat-item .title {font-weight:bold;font-size:16px;overflow-wrap:anywhere}
+.cat-item .meta {margin:4px 0 10px}
+.notice {font-size:12px;color:var(--muted);margin:10px 0 0;overflow-wrap:anywhere}
+.rep-tasks {margin:8px 0;padding-left:0;list-style:none}
+.rep-tasks li {
+  font-size:13px;padding:6px 9px;border-radius:6px;margin:4px 0;
+}
+.rep-tasks li.done {background:#087e4d33;border:1px solid #16c87855;color:#aef5d1}
+.rep-tasks li.pending {background:#922f3833;border:1px solid #b94a5455;color:#ffb8be}
+.rep-comment {
+  background:#091321;border-left:3px solid #38a2ff;
+  padding:8px 10px;border-radius:6px;font-size:13px;
+  margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere;
+}
+.cleaner-badge {
+  display:inline-block;background:#922f38;color:#fff;
+  font-size:11px;font-weight:bold;padding:3px 8px;
+  border-radius:6px;margin-left:8px;vertical-align:middle;
+}
+.preview-overlay {
+  position:fixed;inset:0;background:rgba(4,9,17,0.92);
+  z-index:999;overflow-y:auto;padding:16px;
+}
+.preview-box {
+  max-width:650px;margin:0 auto;
+}
+.preview-banner {
+  background:#111d2e;border:1px solid #38a2ff;
+  border-radius:12px;padding:12px 14px;margin-bottom:14px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.preview-banner span {
+  font-size:13px;font-weight:bold;color:#55c9ff;
+}
+#previewImgWrap img {
+  width:100%;border-radius:12px;border:1px solid var(--line);display:block;
+}
+@media print {
+  body {background:white;color:black}
+  .card {background:white;color:black;border:1px solid #aaa}
+  .task {background:white;color:black;border:1px solid #ccc}
+
+  #checkTasks .task {
+    background:#922f38 !important;
+    border-color:#b94a54 !important;
+    print-color-adjust:exact;
+    -webkit-print-color-adjust:exact;
+  }
+  #checkTasks .task.done {
+    background:#087e4d !important;
+    border-color:#16c878 !important;
+    print-color-adjust:exact;
+    -webkit-print-color-adjust:exact;
+  }
+  #checkTasks .task span {
+    color:#ffffff !important;
+    text-decoration:none !important;
+  }
+  .no-print {display:none!important}
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<header>
+  <h1>ELMAR TASK7 MANAGER<span id="cleanerBadge" class="cleaner-badge hidden">CLEANER MODE</span></h1>
+  <p>WORK ORDER &amp; CHECKLIST SYSTEM</p>
+</header>
+
+<!-- ADMIN LOGIN -->
+<section id="orderLoading" class="card hidden"><p>Loading work order...</p></section>
+
+<section id="login" class="card">
+  <h2>ADMIN ACCESS</h2>
+  <label for="adminPass">Password</label>
+  <input id="adminPass" type="text" inputmode="numeric" autocomplete="off" placeholder="Enter password">
+  <button id="adminLoginBtn" class="full" type="button">LOGIN</button>
+  <p id="loginMsg" class="notice"></p>
+</section>
+
+<!-- ADMIN PANEL -->
+<section id="admin" class="hidden">
+  <div class="card no-print">
+    <div class="row">
+      <button id="openCatalogBtn" class="secondary" type="button">
+        TEMPLATES (<span id="catCount">0</span>)
+      </button>
+      <button id="openReportsBtn" class="secondary" type="button">
+        SUBMITTED REPORTS (<span id="repCount">0</span>)
+      </button>
+    </div>
+  </div>
+
+  <!-- CLEANER SETTINGS (only visible in Cleaner mode) -->
+  <div id="cleanerSettingsCard" class="card no-print hidden">
+    <h2>CLEANER SETTINGS</h2>
+    <p class="small" style="margin-top:-8px;margin-bottom:12px">
+      These options are only available in Cleaner mode. They control how worker reports are generated and allow full data import/export.
+    </p>
+
+    <label for="exportFormat">Worker Report Export Format</label>
+    <select id="exportFormat" style="width:100%;padding:13px;border-radius:8px;border:1px solid var(--line);background:#091321;color:white;font-size:16px;">
+      <option value="jpg95">JPG – High quality (95%)</option>
+      <option value="jpg70">JPG – Smaller file (70%)</option>
+      <option value="png">PNG – Lossless</option>
+      <option value="pdf">PDF – Document</option>
+    </select>
+    <p class="small" style="margin-top:6px">This format is used automatically when the worker presses “SUBMIT WORK REPORT”.</p>
+
+    <div class="row" style="margin-top:16px">
+      <button id="cleanerExportReportsBtn" class="secondary mini" type="button">EXPORT REPORTS (JSON)</button>
+      <button id="cleanerImportReportsBtn" class="secondary mini" type="button">IMPORT REPORTS (JSON)</button>
+    </div>
+    <input id="cleanerImportFile" type="file" accept=".json,application/json" class="hidden">
+
+    <div class="row" style="margin-top:8px">
+      <button id="cleanerExportAllBtn" class="secondary mini" type="button">EXPORT ALL DATA</button>
+      <button id="cleanerImportAllBtn" class="secondary mini" type="button">IMPORT ALL DATA</button>
+    </div>
+    <input id="cleanerImportAllFile" type="file" accept=".json,application/json" class="hidden">
+
+    <label style="margin-top:16px">Template Backup &amp; Google Drive Sync</label>
+    <p class="small" style="margin-top:2px;margin-bottom:8px">
+      Templates sync automatically with Google Drive. Manual export, import, and sync are available here in Cleaner mode.
+    </p>
+    <div class="row">
+      <button id="exportCatalogBtn" class="secondary mini" type="button">EXPORT FILE</button>
+      <button id="importCatalogBtn" class="secondary mini" type="button">IMPORT FILE</button>
+    </div>
+    <input id="importFile" type="file" accept=".json,application/json" class="hidden">
+    <button id="syncNowBtn" class="full mini" type="button">SYNC NOW</button>
+    <p id="syncStatus" class="notice"></p>
+
+    <label style="margin-top:16px">Access Passwords (Synced via Google Drive)</label>
+    <p class="small" style="margin-top:2px;margin-bottom:8px">
+      Stored directly inside the synced template database on Google Drive (not hardcoded in HTML).
+    </p>
+    <label for="cfgAdminPass" style="margin-top:6px">Admin Password</label>
+    <input id="cfgAdminPass" type="text" autocomplete="off" placeholder="Admin password">
+
+    <label for="cfgCleanerPass" style="margin-top:8px">Cleaner Mode Password</label>
+    <input id="cfgCleanerPass" type="text" autocomplete="off" placeholder="Cleaner password">
+
+    <button id="savePasswordsBtn" class="full green mini" type="button" style="margin-top:10px">SAVE PASSWORDS TO CLOUD</button>
+
+    <p id="cleanerSettingsStatus" class="notice"></p>
+  </div>
+
+  <div class="card">
+    <h2>CREATE WORK ORDER</h2>
+    <p id="editingInfo" class="small"></p>
+
+    <label for="store">Store / Business name</label>
+    <input id="store" placeholder="Store #024">
+
+    <label for="location">Location</label>
+    <input id="location" placeholder="City, address">
+
+    <label for="info">Additional information</label>
+    <textarea id="info" placeholder="Work instructions..."></textarea>
+
+    <label for="newTask">New task</label>
+    <div style="display:flex;gap:7px">
+      <input id="newTask" placeholder="Enter task">
+      <button id="addTaskBtn" type="button">+</button>
+    </div>
+
+    <div id="taskEditor"></div>
+    
+    <button id="generateLinkBtn" class="full green" type="button">
+      SEND WORK ORDER
+    </button>
+
+    <button id="generateLongLinkBtn" class="full secondary mini hidden" type="button">
+      GENERATE LONG LINK (OFFLINE B64)
+    </button>
+
+    <button id="previewOrderBtn" class="full secondary" type="button">
+      PREVIEW WORK ORDER
+    </button>
+    
+    <button id="newBlankOrderBtn" class="full secondary" type="button">
+      CLEAR FORM (NEW ORDER)
+    </button>
+  </div>
+
+  <div id="shareBox" class="card hidden">
+    <h2>SHARE WORK ORDER</h2>
+    <p class="small">Your unique work order link:</p>
+    <div id="result" style="margin-bottom:6px"></div>
+    <p id="linkKind" class="small" style="margin-bottom:12px"></p>
+
+    <button id="shareWhatsAppBtn" class="full green" type="button">
+      SHARE VIA WHATSAPP
+    </button>
+
+    <button id="copyLinkBtn" class="full" type="button">
+      COPY LINK
+    </button>
+  </div>
+</section>
+
+<!-- TEMPLATE CATALOG -->
+<section id="catalog" class="hidden">
+  <div class="card">
+    <h2>SAVED TEMPLATES</h2>
+    <p class="small" style="margin-top:-8px;margin-bottom:12px">
+      Tap any template to load it, rename the project if needed, and send it again.
+    </p>
+    <input id="catSearch" placeholder="Search templates...">
+    <div id="catList"></div>
+
+    <button id="catNewOrderBtn" class="full" type="button">
+      + NEW BLANK ORDER
+    </button>
+    <button id="closeCatalogBtn" class="full secondary" type="button">
+      BACK TO EDITOR
+    </button>
+  </div>
+
+</section>
+
+<!-- SUBMITTED WORKER REPORTS -->
+<section id="reportsSection" class="hidden">
+  <div class="card">
+    <h2>SUBMITTED WORKER REPORTS</h2>
+    <p id="repModeHint" class="small" style="margin-top:-8px;margin-bottom:12px"></p>
+    <input id="repSearch" placeholder="Search by store, worker, location...">
+    <div id="repList"></div>
+
+    <button id="syncReportsBtn" class="full mini" type="button">REFRESH REPORTS</button>
+    <p id="repSyncStatus" class="notice"></p>
+
+    <button id="closeReportsBtn" class="full secondary" type="button">
+      BACK TO EDITOR
+    </button>
+  </div>
+</section>
+
+<!-- WORKER LOGIN -->
+<section id="worker" class="hidden">
+  <div class="card">
+    <h2>WORKER ACCESS</h2>
+
+    <label for="workerName">Your name</label>
+    <input id="workerName" placeholder="Enter your name">
+
+    <button id="workerLoginBtn" class="full green" type="button">
+      OPEN WORK ORDER
+    </button>
+
+    <p class="small">
+      No registration or password required.
+    </p>
+
+    <button id="showAdminPassBtn" class="full secondary" type="button">
+      ADMIN LOGIN
+    </button>
+
+    <div id="linkedAdminLogin" class="hidden">
+      <label for="linkedAdminPass">Password</label>
+      <input id="linkedAdminPass" type="text" inputmode="numeric" autocomplete="off" placeholder="Enter password">
+      <button id="linkedAdminLoginBtn" class="full" type="button">
+        OPEN EDITOR
+      </button>
+      <button id="hideAdminPassBtn" class="full secondary" type="button">
+        CANCEL
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- WORKER REPORT -->
+<section id="checklist" class="hidden">
+
+  <div id="reportArea">
+
+    <div class="card">
+      <div class="small">ELMAR TASK7 MANAGER</div>
+      <h2>WORK ORDER</h2>
+
+      <h2 id="workStore"></h2>
+      <p id="workLocation" class="small"></p>
+      <p id="workInfo"></p>
+
+      <div class="small">DATE</div>
+      <strong id="workDate"></strong>
+    </div>
+
+    <div class="card">
+      <h2>WORK TASKS</h2>
+
+      <p id="counter" class="small"></p>
+
+      <div class="progress">
+        <div id="bar" class="bar"></div>
+      </div>
+
+      <div id="checkTasks"></div>
+    </div>
+
+    <div id="workerCommentsReport" class="card hidden">
+      <h2>WORKER COMMENTS / ADDITIONAL INFORMATION</h2>
+      <p id="reportComments"></p>
+    </div>
+
+    <div class="card">
+      <h2>WORKER INFORMATION</h2>
+
+      <p id="workerDisplay"></p>
+
+      <div class="small">REPORT DATE</div>
+      <strong id="finishDate"></strong>
+
+      <p id="completionStatus" class="small"></p>
+    </div>
+
+    <div class="status">
+      ELMAR TASK7 MANAGER - WORK REPORT
+    </div>
+
+  </div>
+
+  <div class="no-print">
+
+    <div class="card">
+      <h2>YOUR COMMENTS / ADDITIONAL INFORMATION</h2>
+      <p class="small">
+        Optional: Report missing materials, problems or other observations.
+      </p>
+      <textarea id="workerComments" placeholder="Write your comments here..."></textarea>
+    </div>
+
+    <button id="saveReportBtn" class="full green" type="button">
+      SUBMIT WORK REPORT
+    </button>
+
+    <button id="printReportBtn" class="full secondary" type="button">
+      PRINT / SAVE AS PDF
+    </button>
+
+    <p id="shareStatus" class="status">
+      Save your completed report and share it.
+    </p>
+
+  </div>
+</section>
+
+<!-- WORK ORDER PREVIEW MODAL -->
+<div id="previewModal" class="preview-overlay hidden">
+  <div class="preview-box">
+    <div class="preview-banner">
+      <span>WORKER VIEW PREVIEW</span>
+      <button id="closePreviewTopBtn" class="secondary mini" type="button" style="padding:8px 12px">CLOSE</button>
+    </div>
+
+    <div id="previewRenderArea">
+      <div class="card">
+        <div class="small">ELMAR TASK7 MANAGER</div>
+        <h2>WORK ORDER</h2>
+
+        <h2 id="prevStore"></h2>
+        <p id="prevLocation" class="small"></p>
+        <p id="prevInfo"></p>
+
+        <div class="small">DATE</div>
+        <strong id="prevDate"></strong>
+      </div>
+
+      <div class="card">
+        <h2>WORK TASKS</h2>
+        <p id="prevCounter" class="small"></p>
+        <div class="progress">
+          <div class="bar" style="width:0%"></div>
+        </div>
+        <div id="prevCheckTasks"></div>
+      </div>
+
+      <div class="card">
+        <h2>WORKER INFORMATION</h2>
+        <p>WORKER: (Worker Name)</p>
+        <div class="small">REPORT DATE</div>
+        <strong id="prevFinishDate"></strong>
+        <p class="small">WORK IN PROGRESS</p>
+      </div>
+
+      <div class="status">
+        ELMAR TASK7 MANAGER - WORK REPORT
+      </div>
+    </div>
+
+    <div id="previewImgWrap" class="hidden" style="margin-top:12px"></div>
+
+    <button id="previewSnapshotBtn" class="full" type="button">
+      VIEW / SAVE AS JPG IMAGE
+    </button>
+
+    <button id="closePreviewBottomBtn" class="full secondary" type="button">
+      BACK TO EDITOR
+    </button>
+  </div>
+</div>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+(function() {
+  "use strict";
+
+  const AUTH_CID = "__elmar_auth_config__";
+  const CATALOG_KEY = "elmarTask7_templates_v1";
+  const REPORTS_KEY = "elmarTask7_reports_v1";
+  const CLEANER_SETTINGS_KEY = "elmarTask7_cleanerSettings_v1";
+  const SYNC_URL = "https://script.google.com/macros/s/AKfycbxBwlBqvr6-wiIa2bmwrxZwqeBJ4PKfrtni_yrZeEd4ky5KxXVbhy3YWA8XsH1zbVlJuw/exec";
+  const SYNC_SECRET = "ElmarTask7Kulcs";
+  // The hub handles short links too, so it uses the same URL.
+  const ORDERS_URL = SYNC_URL;
+
+  let isCleanerMode = false;
+  let cleanerSettings = { exportFormat: "jpg95" };
+  let activeAdminPass = "";
+  let activeCleanerPass = "";
+  let tasks = [];
+  let workData = null;
+  let linkPending = false;
+  let worker = "";
+  let catalog = [];
+  let reports = [];
+  let currentCid = null;
+  let loadedTemplateSnapshot = null;
+  let syncTimer = null;
+  let syncing = false;
+  let syncingReports = false;
+
+  function show(id, visible) {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle("hidden", !visible);
+  }
+
+  function setLoginMessage(msg) {
+    const el = document.getElementById("loginMsg");
+    if (el) el.textContent = msg || "";
+  }
+
+  function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, function(c) {
+      return {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[c];
+    });
+  }
+
+  function loadCleanerSettings() {
+    try {
+      const raw = localStorage.getItem(CLEANER_SETTINGS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          cleanerSettings = Object.assign({ exportFormat: "jpg95" }, parsed);
+        }
+      }
+    } catch (e) {}
+    const sel = document.getElementById("exportFormat");
+    if (sel) sel.value = cleanerSettings.exportFormat || "jpg95";
+  }
+
+  function saveCleanerSettings() {
+    try {
+      localStorage.setItem(CLEANER_SETTINGS_KEY, JSON.stringify(cleanerSettings));
+    } catch (e) {}
+  }
+
+  function extractAuthFromCatalog() {
+    const authItem = catalog.find(function(x) { return x && x.cid === AUTH_CID; });
+    if (authItem) {
+      if (authItem.adminPass !== undefined && authItem.adminPass !== null) {
+        activeAdminPass = String(authItem.adminPass).trim();
+      }
+      if (authItem.cleanerPass !== undefined && authItem.cleanerPass !== null) {
+        activeCleanerPass = String(authItem.cleanerPass).trim();
+      }
+    }
+    populatePasswordInputs();
+  }
+
+  function populatePasswordInputs() {
+    const aInp = document.getElementById("cfgAdminPass");
+    const cInp = document.getElementById("cfgCleanerPass");
+    if (aInp) aInp.value = activeAdminPass;
+    if (cInp) cInp.value = activeCleanerPass;
+  }
+
+  async function refreshAuthFromCloud() {
+    if (!SYNC_URL || !SYNC_SECRET) return;
+    try {
+      const r = await fetch(
+        SYNC_URL + "?action=get&secret=" + encodeURIComponent(SYNC_SECRET)
+      );
+      const j = await r.json();
+      if (j && j.ok && Array.isArray(j.data)) {
+        catalog = mergeCatalogs(catalog, j.data);
+        persistCatalog();
+        extractAuthFromCatalog();
+      }
+    } catch (e) {
+      // Fallback to cached local catalog if offline
+      extractAuthFromCatalog();
+    }
+  }
+
+  function savePasswordsToCloud() {
+    if (!isCleanerMode) return;
+    const aInp = document.getElementById("cfgAdminPass");
+    const cInp = document.getElementById("cfgCleanerPass");
+    const newAdmin = aInp ? aInp.value.trim() : "";
+    const newCleaner = cInp ? cInp.value.trim() : "";
+
+    if (!newAdmin || !newCleaner) {
+      alert("Both Admin and Cleaner passwords must be non-empty.");
+      return;
+    }
+    if (newAdmin === newCleaner) {
+      alert("Admin and Cleaner passwords must be different.");
+      return;
+    }
+
+    activeAdminPass = newAdmin;
+    activeCleanerPass = newCleaner;
+
+    const now = Date.now();
+    let authItem = catalog.find(function(x) { return x && x.cid === AUTH_CID; });
+    if (authItem) {
+      authItem.adminPass = newAdmin;
+      authItem.cleanerPass = newCleaner;
+      authItem.deleted = true;
+      authItem.updated = now;
+    } else {
+      catalog.push({
+        cid: AUTH_CID,
+        deleted: true,
+        updated: now,
+        adminPass: newAdmin,
+        cleanerPass: newCleaner
+      });
+    }
+
+    persistCatalog();
+    const st = document.getElementById("cleanerSettingsStatus");
+    if (st) st.textContent = "Saving passwords to Google Drive...";
+    syncNow().then(function() {
+      if (st) st.textContent = "Passwords saved and synced at " + new Date().toLocaleTimeString() + ".";
+    });
+  }
+
+  function checkLoginPassword(pass) {
+    const clean = String(pass || "").replace(/\s+/g, "");
+    if (!clean) return false;
+    if (activeCleanerPass && clean === activeCleanerPass) {
+      isCleanerMode = true;
+      show("cleanerBadge", true);
+      show("cleanerSettingsCard", true);
+      show("generateLongLinkBtn", true);
+      loadCleanerSettings();
+      populatePasswordInputs();
+      return true;
+    }
+    if (activeAdminPass && clean === activeAdminPass) {
+      isCleanerMode = false;
+      show("cleanerBadge", false);
+      show("cleanerSettingsCard", false);
+      show("generateLongLinkBtn", false);
+      return true;
+    }
+    return false;
+  }
+
+  async function adminLogin() {
+    const passEl = document.getElementById("adminPass");
+    const btnEl = document.getElementById("adminLoginBtn");
+    const pass = passEl ? passEl.value : "";
+
+    if (!activeAdminPass && !activeCleanerPass) {
+      setLoginMessage("Checking credentials...");
+      if (btnEl) btnEl.disabled = true;
+      await refreshAuthFromCloud();
+      if (btnEl) btnEl.disabled = false;
+    } else if (!checkLoginPassword(pass)) {
+      // If local cache didn't match, try refreshing from cloud once in case password changed
+      setLoginMessage("Verifying...");
+      if (btnEl) btnEl.disabled = true;
+      await refreshAuthFromCloud();
+      if (btnEl) btnEl.disabled = false;
+    }
+
+    if (!checkLoginPassword(pass)) {
+      if (!activeAdminPass && !activeCleanerPass) {
+        setLoginMessage("No password configured on server. Add AUTH record to Drive JSON or check connection.");
+      } else {
+        setLoginMessage("Incorrect password. Entered: [" + pass + "]");
+      }
+      return;
+    }
+
+    setLoginMessage("");
+    populateAdminEditor();
+    show("login", false);
+    show("admin", true);
+    syncNow();
+    syncReportsNow();
+  }
+
+  function showAdminPassword() {
+    show("linkedAdminLogin", true);
+    const inp = document.getElementById("linkedAdminPass");
+    if (inp) inp.focus();
+  }
+
+  function hideAdminPassword() {
+    show("linkedAdminLogin", false);
+    const inp = document.getElementById("linkedAdminPass");
+    if (inp) inp.value = "";
+  }
+
+  async function adminLoginFromWork() {
+    const passEl = document.getElementById("linkedAdminPass");
+    const btnEl = document.getElementById("linkedAdminLoginBtn");
+    const pass = passEl ? passEl.value : "";
+
+    if (!checkLoginPassword(pass)) {
+      if (btnEl) btnEl.disabled = true;
+      await refreshAuthFromCloud();
+      if (btnEl) btnEl.disabled = false;
+    }
+
+    if (!checkLoginPassword(pass)) {
+      if (!activeAdminPass && !activeCleanerPass) {
+        alert("No password configured on server. Check connection or Drive JSON.");
+      } else {
+        alert("Incorrect password: [" + pass + "]");
+      }
+      return;
+    }
+
+    populateAdminEditor();
+    show("worker", false);
+    show("checklist", false);
+    show("admin", true);
+    hideAdminPassword();
+    show("shareBox", false);
+    window.scrollTo(0, 0);
+    syncNow();
+    syncReportsNow();
+  }
+
+  function populateAdminEditor() {
+    if (!workData) return;
+
+    currentCid = workData.cid || null;
+    loadedTemplateSnapshot = {
+      store: workData.store || "",
+      location: workData.location || ""
+    };
+    updateEditingInfo();
+
+    document.getElementById("store").value = workData.store || "";
+    document.getElementById("location").value = workData.location || "";
+    document.getElementById("info").value = workData.info || "";
+    tasks = Array.isArray(workData.tasks) ? workData.tasks.slice() : [];
+    renderEditor();
+    document.getElementById("newTask").value = "";
+  }
+
+  function addTask() {
+    const input = document.getElementById("newTask");
+    const value = input.value.trim();
+    if (!value) return;
+    tasks.push(value);
+    input.value = "";
+    renderEditor();
+  }
+
+  function renderEditor() {
+    const container = document.getElementById("taskEditor");
+    container.innerHTML = tasks.map(function(t, i) {
+      const upBtn = i > 0
+        ? '<button class="order-btn move-up-btn" data-index="' + i + '" type="button" aria-label="Move up">&#9650;</button>'
+        : '';
+      const downBtn = i < tasks.length - 1
+        ? '<button class="order-btn move-down-btn" data-index="' + i + '" type="button" aria-label="Move down">&#9660;</button>'
+        : '';
+      const orderControls = (upBtn || downBtn)
+        ? '<div class="task-order">' + upBtn + downBtn + '</div>'
+        : '';
+      return (
+        '<div class="task">' +
+          orderControls +
+          '<span style="flex:1">' + escapeHTML(t) + '</span>' +
+          '<button class="secondary remove-task-btn" data-index="' + i + '" type="button">X</button>' +
+        '</div>'
+      );
+    }).join("");
+  }
+
+  function moveTask(i, delta) {
+    const target = i + delta;
+    if (target < 0 || target >= tasks.length) return;
+    const temp = tasks[i];
+    tasks[i] = tasks[target];
+    tasks[target] = temp;
+    renderEditor();
+  }
+
+  function removeTask(i) {
+    tasks.splice(i, 1);
+    renderEditor();
+  }
+
+  function openPreview() {
+    if (!tasks.length) {
+      alert("Please add at least one task to preview.");
+      return;
+    }
+
+    const store = document.getElementById("store").value.trim() || "(Unnamed project)";
+    const locationVal = document.getElementById("location").value.trim();
+    const infoVal = document.getElementById("info").value.trim();
+    const nowStr = new Date().toLocaleString();
+
+    document.getElementById("prevStore").textContent = store;
+    const locEl = document.getElementById("prevLocation");
+    locEl.textContent = locationVal ? "LOCATION: " + locationVal : "";
+    locEl.classList.toggle("hidden", !locationVal);
+
+    const infoEl = document.getElementById("prevInfo");
+    infoEl.textContent = infoVal;
+    infoEl.classList.toggle("hidden", !infoVal);
+
+    document.getElementById("prevDate").textContent = nowStr;
+    document.getElementById("prevFinishDate").textContent = nowStr;
+    document.getElementById("prevCounter").textContent = "COMPLETED: 0 / " + tasks.length;
+
+    const listEl = document.getElementById("prevCheckTasks");
+    listEl.innerHTML = tasks.map(function(t) {
+      return (
+        '<div class="task" style="background:#922f38;border-color:#b94a54">' +
+          '<input type="checkbox" disabled>' +
+          '<span style="color:#ffffff">' + escapeHTML(t) + '</span>' +
+        '</div>'
+      );
+    }).join("");
+
+    const imgWrap = document.getElementById("previewImgWrap");
+    imgWrap.innerHTML = "";
+    imgWrap.classList.add("hidden");
+    document.getElementById("previewRenderArea").classList.remove("hidden");
+    const snapBtn = document.getElementById("previewSnapshotBtn");
+    snapBtn.disabled = false;
+    snapBtn.textContent = "VIEW / SAVE AS JPG IMAGE";
+
+    show("previewModal", true);
+  }
+
+  function closePreview() {
+    show("previewModal", false);
+  }
+
+  async function renderPreviewJpg() {
+    const btn = document.getElementById("previewSnapshotBtn");
+    const imgWrap = document.getElementById("previewImgWrap");
+    const renderArea = document.getElementById("previewRenderArea");
+
+    if (typeof html2canvas === "undefined") {
+      alert("Image library unavailable. Please check your internet connection.");
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = "GENERATING JPG PREVIEW...";
+
+    try {
+      const canvas = await html2canvas(renderArea, {
+        scale: 2,
+        backgroundColor: "#080e19",
+        useCORS: true,
+        logging: false
+      });
+
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.95);
+      const blob = await new Promise(function(resolve) {
+        canvas.toBlob(resolve, "image/jpeg", 0.95);
+      });
+
+      const storeSafe = (document.getElementById("store").value.trim() || "Work_Order").replace(/[^a-z0-9_-]/gi, "_");
+      const filename = "Preview_" + storeSafe + ".jpg";
+
+      renderArea.classList.add("hidden");
+      imgWrap.innerHTML =
+        '<p class="small" style="margin-bottom:8px;text-align:center">JPG Preview generated (you can zoom or save it):</p>' +
+        '<img src="' + dataUrl + '" alt="Work Order Preview">' +
+        '<button id="downloadPreviewJpgBtn" class="full green" type="button">DOWNLOAD JPG</button>';
+      imgWrap.classList.remove("hidden");
+
+      document.getElementById("downloadPreviewJpgBtn").addEventListener("click", function() {
+        if (blob) downloadImage(blob, filename);
+      });
+
+      btn.textContent = "JPG PREVIEW READY";
+    } catch (e) {
+      alert("Preview image failed: " + e.message);
+      btn.disabled = false;
+      btn.textContent = "VIEW / SAVE AS JPG IMAGE";
+    }
+  }
+
+  async function generateLink(forceLong) {
+    const useLong = forceLong === true;
+    if (useLong && !isCleanerMode) return;
+
+    const store = document.getElementById("store").value.trim();
+    if (!tasks.length) {
+      alert("Please add at least one task.");
+      return;
+    }
+
+    if (
+      currentCid &&
+      loadedTemplateSnapshot &&
+      store.toLowerCase() !== loadedTemplateSnapshot.store.toLowerCase()
+    ) {
+      currentCid = null;
+    }
+
+    saveToCatalog(true);
+
+    loadedTemplateSnapshot = {
+      store: store,
+      location: document.getElementById("location").value.trim()
+    };
+
+    workData = {
+      store: store,
+      location: document.getElementById("location").value.trim(),
+      info: document.getElementById("info").value.trim(),
+      tasks: tasks.slice(),
+      id: Date.now(),
+      cid: currentCid
+    };
+
+    const baseUrl = new URL(location.href);
+    baseUrl.search = "";
+    baseUrl.hash = "";
+
+    const resultEl = document.getElementById("result");
+    const kindEl = document.getElementById("linkKind");
+    linkPending = true;
+    resultEl.textContent = "Creating link...";
+    if (kindEl) kindEl.textContent = "";
+    show("shareBox", true);
+    document.getElementById("shareBox").scrollIntoView({ behavior: "smooth" });
+
+    let link = "";
+    let kind = "";
+    let serverError = "";
+
+    if (useLong) {
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(workData))));
+      link = baseUrl.href + "?work=" + encoded;
+      kind = "Full self-contained offline link (Base64 ?work= format, no server needed).";
+    } else {
+      // 1st choice: short link (order stored on the server, link carries only an id)
+      try {
+        const id = await storeOrderOnServer(workData);
+        link = baseUrl.href + "?w=" + encodeURIComponent(id);
+        kind = "Short link (needs internet when opened).";
+      } catch (e) {
+        link = "";
+        serverError = (e && e.message) ? e.message : String(e);
+      }
+
+      // 2nd choice: compressed self-contained link (works offline)
+      if (!link) {
+        try {
+          const z = await packOrder(workData);
+          link = baseUrl.href + "?z=" + z;
+          kind = "Offline link (short link failed: " + serverError + ").";
+        } catch (e) {
+          // 3rd choice: old uncompressed format (very old browsers)
+          const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(workData))));
+          link = baseUrl.href + "?work=" + encoded;
+          kind = "Long link (old format).";
+        }
+      }
+    }
+
+    resultEl.textContent = link;
+    if (kindEl) kindEl.textContent = kind;
+    linkPending = false;
+  }
+
+  // ---------- short link / compression helpers ----------
+
+  function bytesToB64Url(bytes) {
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function b64UrlToBytes(str) {
+    str = str.replace(/-/g, "+").replace(/_/g, "/");
+    while (str.length % 4) str += "=";
+    const bin = atob(str);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function runStream(bytes, transform) {
+    const stream = new Blob([bytes]).stream().pipeThrough(transform);
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+
+  async function packOrder(data) {
+    if (typeof CompressionStream === "undefined") throw new Error("No compression support");
+    const raw = new TextEncoder().encode(JSON.stringify(data));
+    const packed = await runStream(raw, new CompressionStream("deflate-raw"));
+    return bytesToB64Url(packed);
+  }
+
+  async function unpackOrder(z) {
+    if (typeof DecompressionStream === "undefined") throw new Error("No decompression support");
+    const raw = await runStream(b64UrlToBytes(z), new DecompressionStream("deflate-raw"));
+    return JSON.parse(new TextDecoder().decode(raw));
+  }
+
+  async function fetchWithTimeout(url, options, ms) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(function() { ctrl.abort(); }, ms);
+    try {
+      return await fetch(url, Object.assign({}, options || {}, { signal: ctrl.signal }));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function storeOrderOnServer(data) {
+    if (!ORDERS_URL || !SYNC_SECRET) throw new Error("Short links not configured");
+    const res = await fetchWithTimeout(ORDERS_URL, {
+      method: "POST",
+      body: JSON.stringify({ action: "putOrder", secret: SYNC_SECRET, data: data })
+    }, 15000);
+    const j = await res.json();
+    if (!j.ok || !j.id) throw new Error(j.error || "Server error");
+    return j.id;
+  }
+
+  async function fetchOrderFromServer(id) {
+    if (!ORDERS_URL) throw new Error("Short links not configured");
+    const res = await fetchWithTimeout(
+      ORDERS_URL + "?action=getOrder&secret=" + encodeURIComponent(SYNC_SECRET) + "&id=" + encodeURIComponent(id),
+      {},
+      12000
+    );
+    const j = await res.json();
+    if (!j.ok || !j.data) throw new Error(j.error || "Order not found");
+    return j.data;
+  }
+
+  function copyLink() {
+    if (linkPending) { alert("The link is still being created. Please wait a moment."); return; }
+    const text = document.getElementById("result").textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function() {
+        alert("Link copied!");
+      }).catch(function() {
+        alert("Please copy the link manually.");
+      });
+    } else {
+      alert("Please copy the link manually.");
+    }
+  }
+
+  function shareWhatsApp() {
+    if (linkPending) { alert("The link is still being created. Please wait a moment."); return; }
+    const link = document.getElementById("result").textContent;
+    const msg = "Please complete this work order:\n" + link;
+    window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
+  }
+
+  function workerLogin() {
+    const name = document.getElementById("workerName").value.trim();
+    worker = name || "WORKER";
+    showChecklist();
+  }
+
+  function showChecklist() {
+    show("worker", false);
+    show("checklist", true);
+
+    document.getElementById("workStore").textContent = workData.store || "";
+    document.getElementById("workLocation").textContent =
+      workData.location ? "LOCATION: " + workData.location : "";
+    document.getElementById("workInfo").textContent = workData.info || "";
+    document.getElementById("workDate").textContent = new Date().toLocaleString();
+    document.getElementById("workerDisplay").textContent = "WORKER: " + worker;
+    document.getElementById("finishDate").textContent = new Date().toLocaleString();
+
+    document.getElementById("workerComments").value = "";
+    updateWorkerComments();
+
+    const container = document.getElementById("checkTasks");
+    container.innerHTML = workData.tasks.map(function(t, i) {
+      return (
+        '<label class="task" id="task' + i + '">' +
+          '<input type="checkbox" class="task-check">' +
+          '<span>' + escapeHTML(t) + '</span>' +
+        '</label>'
+      );
+    }).join("");
+
+    updateProgress();
+  }
+
+  function updateWorkerComments() {
+    const comments = document.getElementById("workerComments").value.trim();
+    const reportCard = document.getElementById("workerCommentsReport");
+    document.getElementById("reportComments").textContent = comments;
+    reportCard.classList.toggle("hidden", !comments);
+  }
+
+  function updateProgress() {
+    const boxes = document.querySelectorAll("#checkTasks input.task-check");
+    const arr = Array.prototype.slice.call(boxes);
+    const done = arr.filter(function(x) { return x.checked; }).length;
+    const total = arr.length;
+
+    document.getElementById("counter").textContent = "COMPLETED: " + done + " / " + total;
+    document.getElementById("bar").style.width = (total ? (done / total) * 100 : 0) + "%";
+
+    arr.forEach(function(box, i) {
+      const row = document.getElementById("task" + i);
+      if (row) row.classList.toggle("done", box.checked);
+    });
+
+    document.getElementById("completionStatus").textContent =
+      done === total ? "ALL TASKS COMPLETED" : "WORK IN PROGRESS";
+  }
+
+  async function submitReportToCloud() {
+    const boxes = document.querySelectorAll("#checkTasks input.task-check");
+    const taskResults = workData.tasks.map(function(t, i) {
+      return {
+        text: t,
+        done: boxes[i] ? boxes[i].checked : false
+      };
+    });
+    const doneCount = taskResults.filter(function(x) { return x.done; }).length;
+
+    const reportEntry = {
+      rid: Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      submittedAt: Date.now(),
+      workId: workData.id || null,
+      store: workData.store || "(Unnamed project)",
+      location: workData.location || "",
+      info: workData.info || "",
+      worker: worker || "WORKER",
+      comments: document.getElementById("workerComments").value.trim(),
+      doneCount: doneCount,
+      totalCount: taskResults.length,
+      tasks: taskResults
+    };
+
+    reports.unshift(reportEntry);
+    persistReports();
+
+    try {
+      await fetch(SYNC_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "addReport",
+          secret: SYNC_SECRET,
+          report: reportEntry
+        })
+      });
+    } catch (e) {
+      console.warn("Cloud report log failed:", e);
+    }
+  }
+
+  function downloadImage(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function() { URL.revokeObjectURL(url); }, 30000);
+  }
+
+  async function saveWorkReport() {
+    const button = document.getElementById("saveReportBtn");
+    const status = document.getElementById("shareStatus");
+
+    if (typeof html2canvas === "undefined") {
+      status.textContent = "Image library unavailable. Please check your internet connection.";
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = "SAVING & CREATING REPORT...";
+
+    const format = (cleanerSettings && cleanerSettings.exportFormat) || "jpg95";
+
+    try {
+      updateWorkerComments();
+      document.getElementById("finishDate").textContent = new Date().toLocaleString();
+
+      submitReportToCloud();
+
+      const element = document.getElementById("reportArea");
+      const canvas = await html2canvas(element, {
+        scale: 2,
+        backgroundColor: "#080e19",
+        useCORS: true,
+        logging: false
+      });
+
+      const safeName = (workData.store || "Work_Order").replace(/[^a-z0-9_-]/gi, "_");
+      let blob, fileName, mimeType, file;
+
+      if (format === "pdf") {
+        if (typeof jspdf === "undefined" || !jspdf.jsPDF) {
+          throw new Error("PDF library unavailable");
+        }
+        const imgData = canvas.toDataURL("image/jpeg", 0.92);
+        const pdf = new jspdf.jsPDF({
+          orientation: canvas.width > canvas.height ? "landscape" : "portrait",
+          unit: "px",
+          format: [canvas.width, canvas.height]
+        });
+        pdf.addImage(imgData, "JPEG", 0, 0, canvas.width, canvas.height);
+        blob = pdf.output("blob");
+        fileName = "Elmar_Task7_Report_" + safeName + ".pdf";
+        mimeType = "application/pdf";
+      } else if (format === "png") {
+        blob = await new Promise(function(resolve) {
+          canvas.toBlob(resolve, "image/png");
+        });
+        fileName = "Elmar_Task7_Report_" + safeName + ".png";
+        mimeType = "image/png";
+      } else {
+        const quality = format === "jpg70" ? 0.70 : 0.95;
+        blob = await new Promise(function(resolve) {
+          canvas.toBlob(resolve, "image/jpeg", quality);
+        });
+        fileName = "Elmar_Task7_Report_" + safeName + ".jpg";
+        mimeType = "image/jpeg";
+      }
+
+      if (!blob) throw new Error("File creation failed.");
+
+      file = new File([blob], fileName, { type: mimeType });
+
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        status.textContent = "Opening your phone's sharing menu...";
+        await navigator.share({
+          title: "Elmar Work Report",
+          text: "Work report - " + (workData.store || "Work Order") + " | Worker: " + worker,
+          files: [file]
+        });
+        status.textContent = "Report logged and shared (" + format.toUpperCase() + ").";
+      } else {
+        downloadImage(blob, fileName);
+        status.textContent = "Report logged & " + format.toUpperCase() + " downloaded. Please share it via WhatsApp.";
+      }
+    } catch (error) {
+      if (error && error.name === "AbortError") {
+        status.textContent = "Sharing cancelled, but report was saved.";
+      } else {
+        console.error(error);
+        status.textContent = "Sharing unavailable. Trying download...";
+        try {
+          const element = document.getElementById("reportArea");
+          const canvas = await html2canvas(element, { scale: 2, backgroundColor: "#080e19" });
+          const quality = format === "jpg70" ? 0.70 : 0.95;
+          const blob = await new Promise(function(resolve) {
+            canvas.toBlob(resolve, "image/jpeg", quality);
+          });
+          if (!blob) throw new Error("Image creation failed.");
+          downloadImage(blob, "Elmar_Task7_Report_" + (workData.id || Date.now()) + ".jpg");
+          status.textContent = "JPG downloaded. Share it manually.";
+        } catch (fallbackError) {
+          status.textContent = "Report creation failed. Please try again.";
+        }
+      }
+    } finally {
+      button.disabled = false;
+      button.textContent = "SUBMIT WORK REPORT";
+    }
+  }
+
+  async function loadWorkOrder() {
+    const params = new URLSearchParams(location.search);
+    const shortId = params.get("w");
+    const packed = params.get("z");
+    const encoded = params.get("work");
+    if (!shortId && !packed && !encoded) return;
+
+    try {
+      if (shortId) {
+        show("login", false);
+        const loadingEl = document.getElementById("orderLoading");
+        if (loadingEl) loadingEl.classList.remove("hidden");
+        try {
+          workData = await fetchOrderFromServer(shortId);
+        } finally {
+          if (loadingEl) loadingEl.classList.add("hidden");
+        }
+      } else if (packed) {
+        workData = await unpackOrder(packed);
+      } else {
+        workData = JSON.parse(decodeURIComponent(escape(atob(encoded))));
+      }
+
+      if (!workData || !Array.isArray(workData.tasks) || workData.tasks.length === 0) {
+        throw new Error("Invalid work order");
+      }
+      workData.store = workData.store || "";
+      workData.location = workData.location || "";
+      workData.info = workData.info || "";
+
+      show("login", false);
+      show("admin", false);
+      show("checklist", false);
+      show("worker", true);
+      show("linkedAdminLogin", false);
+    } catch (e) {
+      if (shortId) {
+        show("login", true);
+        alert("Could not load the work order. Check your internet connection and open the link again.");
+      } else {
+        alert("Invalid work order link.");
+      }
+    }
+  }
+
+  function loadCatalog() {
+    try {
+      const raw = localStorage.getItem(CATALOG_KEY);
+      catalog = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(catalog)) catalog = [];
+    } catch (e) {
+      catalog = [];
+    }
+    extractAuthFromCatalog();
+    updateCatCount();
+  }
+
+  function persistCatalog() {
+    try {
+      localStorage.setItem(CATALOG_KEY, JSON.stringify(catalog));
+    } catch (e) {}
+    updateCatCount();
+  }
+
+  function liveEntries() {
+    return catalog.filter(function(x) { return !x.deleted; });
+  }
+
+  function updateCatCount() {
+    const el = document.getElementById("catCount");
+    if (el) el.textContent = liveEntries().length;
+  }
+
+  function updateEditingInfo() {
+    const el = document.getElementById("editingInfo");
+    if (!el) return;
+    const entry = currentCid
+      ? catalog.find(function(x) { return x.cid === currentCid && !x.deleted; })
+      : null;
+    el.textContent = entry
+      ? "Template loaded: " + (entry.store || "(unnamed)") + " (renaming creates a new entry; keeping the name updates it)"
+      : "New work order (automatically saved to templates when you generate the link)";
+  }
+
+  function saveToCatalog(countAsSent) {
+    const now = Date.now();
+    const data = {
+      store: document.getElementById("store").value.trim(),
+      location: document.getElementById("location").value.trim(),
+      info: document.getElementById("info").value.trim(),
+      tasks: tasks.slice()
+    };
+
+    let entry = currentCid
+      ? catalog.find(function(x) { return x.cid === currentCid; })
+      : null;
+
+    if (entry) {
+      const sent = entry.deleted ? 0 : (entry.sent || 0);
+      const lastSent = entry.deleted ? null : (entry.lastSent || null);
+      const created = entry.created || now;
+      Object.keys(entry).forEach(function(k) { delete entry[k]; });
+      Object.assign(entry, data, {
+        cid: currentCid,
+        created: created,
+        updated: now,
+        sent: sent + (countAsSent ? 1 : 0),
+        lastSent: countAsSent ? now : lastSent
+      });
+    } else {
+      currentCid = now;
+      catalog.push(Object.assign({
+        cid: currentCid,
+        created: now,
+        updated: now,
+        sent: countAsSent ? 1 : 0,
+        lastSent: countAsSent ? now : null
+      }, data));
+    }
+
+    persistCatalog();
+    updateEditingInfo();
+    scheduleSync();
+  }
+
+  function newBlankOrder() {
+    currentCid = null;
+    loadedTemplateSnapshot = null;
+    tasks = [];
+    document.getElementById("store").value = "";
+    document.getElementById("location").value = "";
+    document.getElementById("info").value = "";
+    document.getElementById("newTask").value = "";
+    renderEditor();
+    show("shareBox", false);
+    updateEditingInfo();
+    closeCatalog();
+    window.scrollTo(0, 0);
+  }
+
+  function openCatalog() {
+    show("admin", false);
+    show("reportsSection", false);
+    show("catalog", true);
+    renderCatalog();
+    window.scrollTo(0, 0);
+    syncNow();
+  }
+
+  function closeCatalog() {
+    show("catalog", false);
+    show("admin", true);
+    window.scrollTo(0, 0);
+  }
+
+  function formatDate(ts) {
+    return ts ? new Date(ts).toLocaleDateString() : "-";
+  }
+
+  function formatDateTime(ts) {
+    return ts ? new Date(ts).toLocaleString() : "-";
+  }
+
+  function renderCatalog() {
+    const q = (document.getElementById("catSearch").value || "").trim().toLowerCase();
+
+    const items = liveEntries()
+      .filter(function(x) {
+        return !q || (
+          (x.store || "") + " " +
+          (x.location || "") + " " +
+          (x.info || "") + " " +
+          (x.tasks || []).join(" ")
+        ).toLowerCase().indexOf(q) !== -1;
+      })
+      .sort(function(a, b) { return (b.updated || 0) - (a.updated || 0); });
+
+    const list = document.getElementById("catList");
+
+    if (!items.length) {
+      list.innerHTML = '<p class="small">' +
+        (q ? "No matching templates." :
+             "No templates yet. Every work order you generate is saved here automatically.") +
+        '</p>';
+      return;
+    }
+
+    list.innerHTML = items.map(function(x) {
+      return (
+        '<div class="cat-item">' +
+          '<div class="title">' + escapeHTML(x.store || "(unnamed)") + '</div>' +
+          '<div class="small meta">' +
+            escapeHTML(x.location || "") + (x.location ? " | " : "") +
+            (x.tasks || []).length + ' tasks | ' +
+            'updated ' + formatDate(x.updated) + ' | ' +
+            'sent ' + (x.sent || 0) + 'x' + (x.lastSent ? " (last " + formatDate(x.lastSent) + ")" : "") +
+          '</div>' +
+          '<div class="row">' +
+            '<button class="mini cat-open-btn" data-cid="' + x.cid + '" type="button">OPEN</button>' +
+            (isCleanerMode ? '<button class="danger mini cat-del-btn" data-cid="' + x.cid + '" type="button">DELETE</button>' : '') +
+          '</div>' +
+        '</div>'
+      );
+    }).join("");
+  }
+
+  function loadIntoEditor(cid) {
+    const entry = catalog.find(function(x) { return x.cid === cid && !x.deleted; });
+    if (!entry) return false;
+
+    currentCid = cid;
+    loadedTemplateSnapshot = {
+      store: entry.store || "",
+      location: entry.location || ""
+    };
+    tasks = Array.isArray(entry.tasks) ? entry.tasks.slice() : [];
+    document.getElementById("store").value = entry.store || "";
+    document.getElementById("location").value = entry.location || "";
+    document.getElementById("info").value = entry.info || "";
+    document.getElementById("newTask").value = "";
+    renderEditor();
+    show("shareBox", false);
+    updateEditingInfo();
+    return true;
+  }
+
+  function editFromCatalog(cid) {
+    if (!loadIntoEditor(cid)) return;
+    closeCatalog();
+  }
+
+  function sendFromCatalog(cid) {
+    if (!loadIntoEditor(cid)) return;
+    generateLink();
+    closeCatalog();
+  }
+
+  function deleteFromCatalog(cid) {
+    if (!isCleanerMode) return;
+    const entry = catalog.find(function(x) { return x.cid === cid && !x.deleted; });
+    if (!entry) return;
+
+    if (!confirm('Delete "' + (entry.store || "(unnamed)") + '" from templates?')) {
+      return;
+    }
+
+    const i = catalog.indexOf(entry);
+    catalog[i] = { cid: cid, deleted: true, updated: Date.now() };
+    if (currentCid === cid) {
+      currentCid = null;
+      loadedTemplateSnapshot = null;
+    }
+
+    persistCatalog();
+    updateEditingInfo();
+    renderCatalog();
+    scheduleSync();
+  }
+
+  function exportCatalog() {
+    if (!isCleanerMode) return;
+    const blob = new Blob([JSON.stringify(catalog, null, 2)], { type: "application/json" });
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadImage(blob, "elmar_task7_templates_" + stamp + ".json");
+  }
+
+  function importCatalog(input) {
+    if (!isCleanerMode) return;
+    const file = input.files && input.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function() {
+      try {
+        const incoming = JSON.parse(reader.result);
+        if (!Array.isArray(incoming)) throw new Error("Invalid template file.");
+        const valid = incoming.filter(function(x) {
+          return x && x.cid && (x.cid === AUTH_CID || x.deleted || Array.isArray(x.tasks));
+        });
+        catalog = mergeCatalogs(catalog, valid);
+        persistCatalog();
+        extractAuthFromCatalog();
+        renderCatalog();
+        scheduleSync();
+        alert("Imported " + valid.length + " templates.");
+      } catch (e) {
+        alert("Import failed: " + e.message);
+      }
+      input.value = "";
+    };
+    reader.readAsText(file);
+  }
+
+  function loadReportsLocal() {
+    try {
+      const raw = localStorage.getItem(REPORTS_KEY);
+      reports = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(reports)) reports = [];
+    } catch (e) {
+      reports = [];
+    }
+    updateRepCount();
+  }
+
+  function persistReports() {
+    try {
+      localStorage.setItem(REPORTS_KEY, JSON.stringify(reports));
+    } catch (e) {}
+    updateRepCount();
+  }
+
+  function updateRepCount() {
+    const el = document.getElementById("repCount");
+    if (el) el.textContent = reports.length;
+  }
+
+  function openReports() {
+    show("admin", false);
+    show("catalog", false);
+    show("reportsSection", true);
+
+    document.getElementById("repModeHint").textContent = isCleanerMode
+      ? "CLEANER MODE ACTIVE: Read all worker reports and delete any entry directly."
+      : "Read-only report archive: You can read worker submissions, but editing or deleting is disabled.";
+
+    renderReports();
+    window.scrollTo(0, 0);
+    syncReportsNow();
+  }
+
+  function closeReports() {
+    show("reportsSection", false);
+    show("admin", true);
+    window.scrollTo(0, 0);
+  }
+
+  function renderReports() {
+    const q = (document.getElementById("repSearch").value || "").trim().toLowerCase();
+
+    const items = reports.slice()
+      .filter(function(r) {
+        return !q || (
+          (r.store || "") + " " +
+          (r.worker || "") + " " +
+          (r.location || "") + " " +
+          (r.comments || "") + " " +
+          (r.tasks || []).map(function(t) { return t.text; }).join(" ")
+        ).toLowerCase().indexOf(q) !== -1;
+      })
+      .sort(function(a, b) { return (b.submittedAt || 0) - (a.submittedAt || 0); });
+
+    const list = document.getElementById("repList");
+
+    if (!items.length) {
+      list.innerHTML = '<p class="small">' +
+        (q ? "No matching reports." : "No worker reports submitted yet.") +
+        '</p>';
+      return;
+    }
+
+    list.innerHTML = items.map(function(r) {
+      const taskHtml = (r.tasks || []).map(function(t) {
+        return '<li class="' + (t.done ? "done" : "pending") + '">' +
+          (t.done ? "✓" : "✗") + " " + escapeHTML(t.text) + '</li>';
+      }).join("");
+
+      const commentHtml = r.comments
+        ? '<div class="rep-comment"><strong>Worker note:</strong> ' + escapeHTML(r.comments) + '</div>'
+        : "";
+
+      const deleteBtn = isCleanerMode
+        ? '<button class="danger mini full rep-del-btn" data-rid="' + escapeHTML(r.rid) + '" style="margin-top:10px" type="button">DELETE REPORT (CLEANER MODE)</button>'
+        : "";
+
+      return (
+        '<div class="cat-item">' +
+          '<div class="title">' + escapeHTML(r.store || "(Unnamed project)") + '</div>' +
+          '<div class="small meta">' +
+            'Worker: <strong>' + escapeHTML(r.worker || "WORKER") + '</strong> | ' +
+            escapeHTML(r.location || "") + (r.location ? " | " : "") +
+            formatDateTime(r.submittedAt) + ' | ' +
+            'Completed: <strong>' + (r.doneCount || 0) + ' / ' + (r.totalCount || 0) + '</strong>' +
+          '</div>' +
+          '<ul class="rep-tasks">' + taskHtml + '</ul>' +
+          commentHtml +
+          deleteBtn +
+        '</div>'
+      );
+    }).join("");
+  }
+
+  async function deleteReport(rid) {
+    if (!isCleanerMode) return;
+    if (!confirm("Permanently delete this worker report?")) return;
+
+    reports = reports.filter(function(r) { return String(r.rid) !== String(rid); });
+    persistReports();
+    renderReports();
+
+    try {
+      document.getElementById("repSyncStatus").textContent = "Deleting from Google Drive...";
+      const res = await fetch(SYNC_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "deleteReport",
+          secret: SYNC_SECRET,
+          rid: rid
+        })
+      });
+      const j = await res.json();
+      if (!j.ok) throw new Error(j.error || "Server error");
+      document.getElementById("repSyncStatus").textContent = "Deleted & synced at " + new Date().toLocaleTimeString() + ".";
+    } catch (e) {
+      document.getElementById("repSyncStatus").textContent = "Delete sync error: " + e.message;
+    }
+  }
+
+  async function syncReportsNow() {
+    if (syncingReports) return;
+    syncingReports = true;
+    const st = document.getElementById("repSyncStatus");
+    if (st) st.textContent = "Loading reports from Google Drive...";
+
+    try {
+      const r = await fetch(SYNC_URL + "?action=getReports&secret=" + encodeURIComponent(SYNC_SECRET));
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.error || "Server error");
+
+      if (Array.isArray(j.data)) {
+        reports = j.data;
+        persistReports();
+        renderReports();
+      }
+      if (st) st.textContent = "Reports synced at " + new Date().toLocaleTimeString() + ".";
+    } catch (e) {
+      if (st) st.textContent = "Sync failed: " + e.message;
+    } finally {
+      syncingReports = false;
+    }
+  }
+
+  function setSyncStatus(text) {
+    const el = document.getElementById("syncStatus");
+    if (el) el.textContent = text;
+  }
+
+  function mergeCatalogs(a, b) {
+    const map = new Map();
+    a.concat(b).forEach(function(x) {
+      const old = map.get(x.cid);
+      if (!old || (x.updated || 0) > (old.updated || 0)) map.set(x.cid, x);
+    });
+    return Array.from(map.values());
+  }
+
+  function scheduleSync() {
+    if (!SYNC_URL || !SYNC_SECRET) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(syncNow, 1500);
+  }
+
+  async function syncNow() {
+    if (!SYNC_URL || !SYNC_SECRET || syncing) return;
+    syncing = true;
+
+    try {
+      setSyncStatus("Syncing templates...");
+
+      const r1 = await fetch(
+        SYNC_URL + "?action=get&secret=" + encodeURIComponent(SYNC_SECRET)
+      );
+      const j1 = await r1.json();
+      if (!j1.ok) throw new Error(j1.error || "Server error");
+
+      catalog = mergeCatalogs(catalog, Array.isArray(j1.data) ? j1.data : []);
+      persistCatalog();
+      extractAuthFromCatalog();
+      renderCatalog();
+
+      const r2 = await fetch(SYNC_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "set", secret: SYNC_SECRET, data: catalog })
+      });
+      const j2 = await r2.json();
+      if (!j2.ok) throw new Error(j2.error || "Server error");
+
+      setSyncStatus("Synced at " + new Date().toLocaleTimeString() + ".");
+    } catch (e) {
+      setSyncStatus("Sync failed: " + e.message);
+    } finally {
+      syncing = false;
+    }
+  }
+
+  function cleanerExportReports() {
+    const blob = new Blob([JSON.stringify(reports, null, 2)], { type: "application/json" });
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadImage(blob, "elmar_task7_reports_" + stamp + ".json");
+    const st = document.getElementById("cleanerSettingsStatus");
+    if (st) st.textContent = "Reports exported (" + reports.length + " entries).";
+  }
+
+  function cleanerImportReports(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function() {
+      try {
+        const incoming = JSON.parse(reader.result);
+        if (!Array.isArray(incoming)) throw new Error("Invalid reports file.");
+        reports = incoming;
+        persistReports();
+        renderReports();
+        const st = document.getElementById("cleanerSettingsStatus");
+        if (st) st.textContent = "Imported " + incoming.length + " reports.";
+      } catch (e) {
+        alert("Import failed: " + e.message);
+      }
+      input.value = "";
+    };
+    reader.readAsText(file);
+  }
+
+  function cleanerExportAll() {
+    const data = {
+      version: 1,
+      exportedAt: Date.now(),
+      catalog: catalog,
+      reports: reports,
+      cleanerSettings: cleanerSettings
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadImage(blob, "elmar_task7_full_backup_" + stamp + ".json");
+    const st = document.getElementById("cleanerSettingsStatus");
+    if (st) st.textContent = "Full backup exported.";
+  }
+
+  function cleanerImportAll(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function() {
+      try {
+        const data = JSON.parse(reader.result);
+        if (!data || typeof data !== "object") throw new Error("Invalid backup file.");
+        if (Array.isArray(data.catalog)) {
+          catalog = mergeCatalogs(catalog, data.catalog);
+          persistCatalog();
+          extractAuthFromCatalog();
+        }
+        if (Array.isArray(data.reports)) {
+          reports = data.reports;
+          persistReports();
+        }
+        if (data.cleanerSettings && typeof data.cleanerSettings === "object") {
+          cleanerSettings = Object.assign({ exportFormat: "jpg95" }, data.cleanerSettings);
+          saveCleanerSettings();
+          loadCleanerSettings();
+        }
+        const st = document.getElementById("cleanerSettingsStatus");
+        if (st) st.textContent = "Full backup imported successfully.";
+        alert("Full backup imported.");
+      } catch (e) {
+        alert("Import failed: " + e.message);
+      }
+      input.value = "";
+    };
+    reader.readAsText(file);
+  }
+
+  function bindEvents() {
+    document.getElementById("adminLoginBtn").addEventListener("click", adminLogin);
+    document.getElementById("adminPass").addEventListener("keydown", function(e) {
+      if (e.key === "Enter") adminLogin();
+    });
+
+    document.getElementById("openCatalogBtn").addEventListener("click", openCatalog);
+    document.getElementById("openReportsBtn").addEventListener("click", openReports);
+
+    // Cleaner Settings events
+    const exportFormatSel = document.getElementById("exportFormat");
+    if (exportFormatSel) {
+      exportFormatSel.addEventListener("change", function() {
+        cleanerSettings.exportFormat = this.value;
+        saveCleanerSettings();
+        const st = document.getElementById("cleanerSettingsStatus");
+        if (st) st.textContent = "Export format saved: " + this.value.toUpperCase();
+      });
+    }
+    document.getElementById("cleanerExportReportsBtn").addEventListener("click", cleanerExportReports);
+    document.getElementById("cleanerImportReportsBtn").addEventListener("click", function() {
+      document.getElementById("cleanerImportFile").click();
+    });
+    document.getElementById("cleanerImportFile").addEventListener("change", function() {
+      cleanerImportReports(this);
+    });
+    document.getElementById("cleanerExportAllBtn").addEventListener("click", cleanerExportAll);
+    document.getElementById("cleanerImportAllBtn").addEventListener("click", function() {
+      document.getElementById("cleanerImportAllFile").click();
+    });
+    document.getElementById("cleanerImportAllFile").addEventListener("change", function() {
+      cleanerImportAll(this);
+    });
+    document.getElementById("addTaskBtn").addEventListener("click", addTask);
+    document.getElementById("newTask").addEventListener("keydown", function(e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addTask();
+      }
+    });
+
+    document.getElementById("previewOrderBtn").addEventListener("click", openPreview);
+    document.getElementById("closePreviewTopBtn").addEventListener("click", closePreview);
+    document.getElementById("closePreviewBottomBtn").addEventListener("click", closePreview);
+    document.getElementById("previewSnapshotBtn").addEventListener("click", renderPreviewJpg);
+    document.getElementById("generateLinkBtn").addEventListener("click", function() {
+      generateLink(false);
+    });
+    document.getElementById("generateLongLinkBtn").addEventListener("click", function() {
+      generateLink(true);
+    });
+    document.getElementById("newBlankOrderBtn").addEventListener("click", newBlankOrder);
+    document.getElementById("shareWhatsAppBtn").addEventListener("click", shareWhatsApp);
+    document.getElementById("copyLinkBtn").addEventListener("click", copyLink);
+
+    document.getElementById("catSearch").addEventListener("input", renderCatalog);
+    document.getElementById("catNewOrderBtn").addEventListener("click", newBlankOrder);
+    document.getElementById("closeCatalogBtn").addEventListener("click", closeCatalog);
+    document.getElementById("exportCatalogBtn").addEventListener("click", exportCatalog);
+    document.getElementById("importCatalogBtn").addEventListener("click", function() {
+      document.getElementById("importFile").click();
+    });
+    document.getElementById("importFile").addEventListener("change", function() {
+      importCatalog(this);
+    });
+    document.getElementById("syncNowBtn").addEventListener("click", syncNow);
+    const savePassBtn = document.getElementById("savePasswordsBtn");
+    if (savePassBtn) savePassBtn.addEventListener("click", savePasswordsToCloud);
+
+    document.getElementById("repSearch").addEventListener("input", renderReports);
+    document.getElementById("syncReportsBtn").addEventListener("click", syncReportsNow);
+    document.getElementById("closeReportsBtn").addEventListener("click", closeReports);
+
+    document.getElementById("workerLoginBtn").addEventListener("click", workerLogin);
+    document.getElementById("showAdminPassBtn").addEventListener("click", showAdminPassword);
+    document.getElementById("hideAdminPassBtn").addEventListener("click", hideAdminPassword);
+    document.getElementById("linkedAdminLoginBtn").addEventListener("click", adminLoginFromWork);
+    document.getElementById("linkedAdminPass").addEventListener("keydown", function(e) {
+      if (e.key === "Enter") adminLoginFromWork();
+    });
+
+    document.getElementById("workerComments").addEventListener("input", updateWorkerComments);
+    document.getElementById("saveReportBtn").addEventListener("click", saveWorkReport);
+    document.getElementById("printReportBtn").addEventListener("click", function() {
+      window.print();
+    });
+
+    document.getElementById("taskEditor").addEventListener("click", function(e) {
+      const upBtn = e.target.closest(".move-up-btn");
+      if (upBtn) {
+        moveTask(Number(upBtn.getAttribute("data-index")), -1);
+        return;
+      }
+      const downBtn = e.target.closest(".move-down-btn");
+      if (downBtn) {
+        moveTask(Number(downBtn.getAttribute("data-index")), 1);
+        return;
+      }
+      const btn = e.target.closest(".remove-task-btn");
+      if (!btn) return;
+      removeTask(Number(btn.getAttribute("data-index")));
+    });
+
+    document.getElementById("checkTasks").addEventListener("change", function(e) {
+      if (e.target && e.target.classList.contains("task-check")) {
+        updateProgress();
+      }
+    });
+
+    document.getElementById("catList").addEventListener("click", function(e) {
+      const openBtn = e.target.closest(".cat-open-btn");
+      if (openBtn) {
+        editFromCatalog(Number(openBtn.getAttribute("data-cid")));
+        return;
+      }
+      const delBtn = e.target.closest(".cat-del-btn");
+      if (delBtn && isCleanerMode) {
+        deleteFromCatalog(Number(delBtn.getAttribute("data-cid")));
+      }
+    });
+
+    document.getElementById("repList").addEventListener("click", function(e) {
+      const delBtn = e.target.closest(".rep-del-btn");
+      if (!delBtn) return;
+      deleteReport(delBtn.getAttribute("data-rid"));
+    });
+  }
+
+  bindEvents();
+  loadCatalog();
+  loadReportsLocal();
+  loadCleanerSettings();
+  refreshAuthFromCloud();
+  loadWorkOrder();
+})();
+</script>
+
+</body>
+</html>
