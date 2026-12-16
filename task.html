@@ -1279,7 +1279,7 @@ button:disabled {opacity:.5}
         logging: false
       });
 
-      const safeName = (workData.store || "Work_Order").replace(/[^a-z0-9_-]/gi, "_");
+      const baseName = formatReportFileBaseName();
       let blob, fileName, mimeType, file;
 
       if (format === "pdf") {
@@ -1294,20 +1294,20 @@ button:disabled {opacity:.5}
         });
         pdf.addImage(imgData, "JPEG", 0, 0, canvas.width, canvas.height);
         blob = pdf.output("blob");
-        fileName = "Elmar_Task7_Report_" + safeName + ".pdf";
+        fileName = baseName + ".pdf";
         mimeType = "application/pdf";
       } else if (format === "png") {
         blob = await new Promise(function(resolve) {
           canvas.toBlob(resolve, "image/png");
         });
-        fileName = "Elmar_Task7_Report_" + safeName + ".png";
+        fileName = baseName + ".png";
         mimeType = "image/png";
       } else {
         const quality = format === "jpg70" ? 0.70 : 0.95;
         blob = await new Promise(function(resolve) {
           canvas.toBlob(resolve, "image/jpeg", quality);
         });
-        fileName = "Elmar_Task7_Report_" + safeName + ".jpg";
+        fileName = baseName + ".jpg";
         mimeType = "image/jpeg";
       }
 
@@ -1924,6 +1924,31 @@ button:disabled {opacity:.5}
     reader.readAsText(file);
   }
 
+  function formatReportFileBaseName() {
+    const storeRaw = (workData && workData.store) ? String(workData.store).trim() : "Work_Order";
+    const safeStore = storeRaw
+      .replace(/[\/:*?"<>|]+/g, "_")
+      .replace(/\s+/g, "_")
+      .replace(/^_+|_+$/g, "") || "Work_Order";
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+    return safeStore + "_" + yyyy + "-" + mm + "-" + dd;
+  }
+
+  function triggerPrintWithReportTitle() {
+    const prevTitle = document.title;
+    document.title = formatReportFileBaseName();
+    const restoreTitle = function() {
+      document.title = prevTitle;
+      window.removeEventListener("afterprint", restoreTitle);
+    };
+    window.addEventListener("afterprint", restoreTitle);
+    window.print();
+    setTimeout(restoreTitle, 2000);
+  }
+
   function bindEvents() {
     document.getElementById("adminLoginBtn").addEventListener("click", adminLogin);
     document.getElementById("adminPass").addEventListener("keydown", function(e) {
@@ -2007,9 +2032,7 @@ button:disabled {opacity:.5}
 
     document.getElementById("workerComments").addEventListener("input", updateWorkerComments);
     document.getElementById("saveReportBtn").addEventListener("click", saveWorkReport);
-    document.getElementById("printReportBtn").addEventListener("click", function() {
-      window.print();
-    });
+    document.getElementById("printReportBtn").addEventListener("click", triggerPrintWithReportTitle);
 
     document.getElementById("taskEditor").addEventListener("click", function(e) {
       const upBtn = e.target.closest(".move-up-btn");
