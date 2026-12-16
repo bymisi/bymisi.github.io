@@ -250,7 +250,7 @@ button:disabled {opacity:.5}
       <option value="png">PNG – Lossless</option>
       <option value="pdf">PDF – Document</option>
     </select>
-    <p class="small" style="margin-top:6px">This format is used automatically when the worker presses “SAVE WORK REPORT”.</p>
+    <p class="small" style="margin-top:6px">This format is used automatically when the worker presses “SUBMIT WORK REPORT”.</p>
 
     <div class="row" style="margin-top:16px">
       <button id="cleanerExportReportsBtn" class="secondary mini" type="button">EXPORT REPORTS (JSON)</button>
@@ -477,7 +477,7 @@ button:disabled {opacity:.5}
     </div>
 
     <button id="saveReportBtn" class="full green" type="button">
-      SAVE WORK REPORT
+      SUBMIT WORK REPORT
     </button>
 
     <button id="printReportBtn" class="full secondary" type="button">
@@ -1349,7 +1349,7 @@ button:disabled {opacity:.5}
       }
     } finally {
       button.disabled = false;
-      button.textContent = "SAVE WORK REPORT";
+      button.textContent = "SUBMIT WORK REPORT";
     }
   }
 
