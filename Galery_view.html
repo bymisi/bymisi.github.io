@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<!-- Képnéző / Image viewer
+     Author: by_[MiSi], developed with the help of Claude (Anthropic AI)
+     Single file, works offline. Images never leave the device. -->
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Képnéző</title>
+<style>
+:root{
+  --bg:#eef2f1; --card:#ffffff; --ink:#1c2b2a; --muted:#5b6b69; --line:#d3dcda;
+  --accent:#0f6b63; --accent-ink:#ffffff; --shadow:0 1px 3px rgba(20,40,38,.14);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#121a19; --card:#1b2625; --ink:#e8f0ee; --muted:#9db0ad; --line:#2c3a38;
+        --accent:#3fb8aa; --accent-ink:#0b1514; --shadow:none}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+header{padding:20px 16px 8px;max-width:1100px;margin:0 auto}
+h1{margin:0 0 4px;font-size:1.9rem;letter-spacing:-.01em}
+.sub{margin:0;color:var(--muted)}
+
+.pick{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.btn{border:0;border-radius:12px;padding:14px 20px;font-weight:600;cursor:pointer;
+  background:var(--accent);color:var(--accent-ink);min-height:52px}
+.btn.alt{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn:active{transform:scale(.98)}
+input[type=file]{display:none}
+
+#bar{position:sticky;top:0;z-index:5;background:var(--bg);
+  border-bottom:1px solid var(--line);margin-top:12px}
+#bar .in{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#bar input[type=search],#bar select{flex:1 1 150px;min-height:44px;padding:8px 12px;border-radius:10px;
+  border:2px solid var(--line);background:var(--card)}
+#count{flex:1 1 100%;color:var(--muted);font-size:.9rem}
+#bar[hidden]{display:none}
+
+main{max-width:1100px;margin:0 auto;padding:12px 16px 48px}
+.empty{background:var(--card);border:2px dashed var(--line);border-radius:16px;padding:32px 20px;
+  text-align:center;margin-top:12px}
+.empty p{margin:6px 0}
+.empty .big{font-size:1.2rem;font-weight:600}
+
+h2.dir{font-size:1rem;margin:24px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line);
+  overflow-wrap:anywhere}
+h2.dir span{color:var(--muted);font-weight:400;margin-left:8px;font-size:.9rem}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.tile{background:var(--card);border-radius:12px;overflow:hidden;box-shadow:var(--shadow);
+  cursor:pointer;border:0;padding:0;text-align:left;display:block;width:100%}
+.tile .ph{aspect-ratio:1/1;background:var(--line);overflow:hidden}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile .cap{padding:8px 10px 10px}
+.tile .nm{display:block;font-size:.9rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .mt{display:block;font-size:.8rem;color:var(--muted)}
+
+#lb{position:fixed;inset:0;background:#000;z-index:20;display:none;flex-direction:column;color:#fff}
+#lb.open{display:flex}
+#lb .top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;
+  background:rgba(0,0,0,.6)}
+#lb .info{min-width:0}
+#lb .info b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lb .info small{color:#b8c4c2}
+#lb .stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;touch-action:pan-y}
+#lb img{max-width:100%;max-height:100%;object-fit:contain}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:80px;border:0;border-radius:10px;
+  background:rgba(0,0,0,.45);color:#fff;font-size:2rem;cursor:pointer}
+.nav.l{left:6px}.nav.r{right:6px}
+#lb .x{border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:10px;min-width:52px;min-height:44px;
+  font-size:1.1rem;cursor:pointer}
+#lb .btns{display:flex;gap:8px;flex:none}
+#stamp{position:absolute;right:8px;bottom:8px;max-width:70%;padding:3px 9px;border-radius:8px;
+  background:rgba(0,0,0,.38);color:rgba(255,255,255,.92);font-size:.78rem;line-height:1.3;
+  text-shadow:0 1px 2px rgba(0,0,0,.8);pointer-events:none}
+#stamp[hidden]{display:none}
+.btn.sm{min-height:44px;padding:8px 14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dlg{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.55);display:flex;align-items:center;
+  justify-content:center;padding:16px}
+.dlg[hidden]{display:none}
+.dlg .box{background:var(--card);border-radius:16px;padding:18px;max-width:440px;width:100%;max-height:100%;overflow:auto}
+.dlg h2{margin:0 0 6px;font-size:1.2rem}
+.dlg label{display:block;margin-top:14px;font-weight:600}
+.dlg label input[type=text],.dlg label select{display:block;width:100%;margin-top:6px;min-height:48px;padding:8px 12px;
+  border-radius:10px;border:2px solid var(--line);background:var(--card);font-weight:400}
+.dlg label.chk{display:flex;gap:10px;align-items:center;font-weight:400}
+.dlg label.chk input{width:22px;height:22px;flex:none}
+.dlg .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+#det{background:rgba(0,0,0,.85);padding:10px 14px 14px;max-height:42%;overflow:auto;font-size:.95rem}
+#det[hidden]{display:none}
+#det div{padding:2px 0;overflow-wrap:anywhere}
+#det b{color:#9fe3da;font-weight:600;margin-right:6px}
+#det .note{color:#b8c4c2}
+@media (prefers-reduced-motion:no-preference){.tile{transition:transform .12s}.tile:active{transform:scale(.97)}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Képnéző</h1>
+  <p class="sub">Válassz ki egy mappát, és galériában megnézheted a képeit. A képek nem hagyják el a készüléket.</p>
+  <div class="pick">
+    <button class="btn" id="b2" type="button">Mappa kiválasztása</button>
+    <button class="btn alt" id="b1" type="button">Egyes képek kiválasztása</button>
+  </div>
+  <input id="f1" type="file" accept="image/*" multiple>
+  <input id="f2" type="file" webkitdirectory multiple>
+</header>
+
+<div id="bar" hidden>
+  <div class="in">
+    <input id="q" type="search" placeholder="Keresés a névben" aria-label="Keresés a névben">
+    <select id="s" aria-label="Rendezés">
+      <option value="date-d">Legújabb elöl</option>
+      <option value="date-a">Legrégebbi elöl</option>
+      <option value="name-a">Név szerint (A–Z)</option>
+      <option value="name-d">Név szerint (Z–A)</option>
+      <option value="size-d">Legnagyobb elöl</option>
+      <option value="size-a">Legkisebb elöl</option>
+    </select>
+    <button class="btn alt sm" id="locBtn" type="button">Helyszín megadása</button>
+    <button class="btn alt sm" id="xBtn" type="button">Exportálás HTML-be</button>
+    <div id="count"></div>
+  </div>
+</div>
+
+<main id="main">
+  <div class="empty">
+    <p class="big">Még nincs kép kiválasztva</p>
+    <p>Koppints a „Mappa kiválasztása" gombra, és engedélyezd a hozzáférést a mappához.</p>
+  </div>
+</main>
+
+<div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <div class="box">
+    <h2 id="dlgT">Helyszín megadása</h2>
+    <p class="sub">A megadott helyszín bélyegként és a Részletekben jelenik meg. A fájlok maguk nem változnak.</p>
+    <label>Város, ország
+      <input id="dText" type="text" placeholder="pl. Amersfoort, Netherlands" autocomplete="off">
+    </label>
+    <label>Mely képekre vonatkozzon
+      <select id="dScope"></select>
+    </label>
+    <label class="chk"><input id="dOver" type="checkbox"> Akkor is ezt használja, ha a képben van GPS</label>
+    <div class="row">
+      <button class="btn" id="dOk" type="button">Alkalmaz</button>
+      <button class="btn alt" id="dClear" type="button">Törlés</button>
+      <button class="btn alt" id="dX" type="button">Mégse</button>
+    </div>
+  </div>
+</div>
+
+<div class="dlg" id="xdlg" hidden role="dialog" aria-modal="true" aria-labelledby="xT">
+  <div class="box">
+    <h2 id="xT">Exportálás egy HTML fájlba</h2>
+    <p class="sub" id="xInfo"></p>
+    <label>Képméret (szélesség)
+      <select id="xW"><option value="720">720 px (kisebb fájl)</option><option value="1080" selected>1080 px (telefon)</option><option value="1600">1600 px (nagyobb)</option></select>
+    </label>
+    <label>JPG minőség
+      <select id="xQ"><option value="60">60 (kisebb fájl)</option><option value="70" selected>70</option><option value="80">80 (szebb)</option></select>
+    </label>
+    <label class="chk"><input id="xS" type="checkbox" checked> Helyszín-bélyeg a képekbe égetve (jobb alsó sarok)</label>
+    <label class="chk"><input id="xG" type="checkbox"> GPS-koordináták is a Részletekben</label>
+    <p class="sub" id="xProg" role="status"></p>
+    <p class="sub" id="xDone" hidden><a id="xLink" href="#">Fájl letöltése</a></p>
+    <div class="row">
+      <button class="btn" id="xGo" type="button">Exportálás</button>
+      <button class="btn alt" id="xX" type="button">Mégse</button>
+    </div>
+  </div>
+</div>
+
+<div id="lb" role="dialog" aria-modal="true" aria-label="Kép megnyitva">
+  <div class="top">
+    <div class="info"><b id="lbn"></b><small id="lbm"></small></div>
+    <div class="btns"><button class="x" id="lbd" type="button" aria-expanded="false">Részletek</button><button class="x" id="lbx" type="button" aria-label="Bezárás">Bezár</button></div>
+  </div>
+  <div class="stage" id="stage">
+    <button class="nav l" id="prev" type="button" aria-label="Előző kép">‹</button>
+    <img id="lbi" alt="">
+    <span id="stamp" hidden></span>
+    <button class="nav r" id="next" type="button" aria-label="Következő kép">›</button>
+  </div>
+  <div id="det" hidden></div>
+</div>
+
+<script type="text/template" id="expTpl"><!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8">
+<meta name="generator" content="Képnéző - by_[MiSi], developed with the help of Claude (Anthropic AI)">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galéria</title>
+<style>
+:root{--bg:#eef2f1;--card:#fff;--ink:#1c2b2a;--muted:#5b6b69;--line:#d3dcda}
+@media (prefers-color-scheme:dark){:root{--bg:#121a19;--card:#1b2625;--ink:#e8f0ee;--muted:#9db0ad;--line:#2c3a38}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #3fb8aa;outline-offset:2px}
+header{padding:18px 16px 4px;max-width:1100px;margin:0 auto}
+h1{margin:0;font-size:1.7rem}
+.sub{margin:4px 0 0;color:var(--muted)}
+main{max-width:1100px;margin:0 auto;padding:8px 16px 40px}
+h2{font-size:1rem;margin:22px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+h2 span{color:var(--muted);font-weight:400;margin-left:8px;font-size:.9rem}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.tile{background:var(--card);border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(20,40,38,.14);cursor:pointer;border:0;padding:0;text-align:left;display:block;width:100%}
+.tile .ph{aspect-ratio:1/1;background:var(--line);overflow:hidden}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile .cap{padding:8px 10px 10px;display:block}
+.tile .nm{display:block;font-size:.9rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .mt{display:block;font-size:.8rem;color:var(--muted)}
+#lb{position:fixed;inset:0;background:#000;z-index:20;display:none;flex-direction:column;color:#fff}
+#lb.open{display:flex}
+#lb .top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:rgba(0,0,0,.6)}
+#lb .info{min-width:0}
+#lb .info b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lb .info small{color:#b8c4c2}
+#lb .btns{display:flex;gap:8px;flex:none}
+#lb .x{border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:10px;min-width:52px;min-height:44px;font-size:1.1rem;cursor:pointer}
+#lb .stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;touch-action:pan-y}
+#lb img{max-width:100%;max-height:100%;object-fit:contain}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:80px;border:0;border-radius:10px;background:rgba(0,0,0,.45);color:#fff;font-size:2rem;cursor:pointer}
+.nav.l{left:6px}.nav.r{right:6px}
+#det{background:rgba(0,0,0,.85);padding:10px 14px 14px;max-height:42%;overflow:auto;font-size:.95rem}
+#det[hidden]{display:none}
+#det div{padding:2px 0;overflow-wrap:anywhere}
+#det b{color:#9fe3da;font-weight:600;margin-right:6px}
+#det .note{color:#b8c4c2}
+</style></head>
+<body>
+<header><h1>Galéria</h1><p class="sub" id="sum"></p></header>
+<main id="main"></main>
+<div id="lb" role="dialog" aria-modal="true" aria-label="Kép megnyitva">
+  <div class="top">
+    <div class="info"><b id="lbn"></b><small id="lbm"></small></div>
+    <div class="btns"><button class="x" id="lbd" type="button">Részletek</button><button class="x" id="lbx" type="button">Bezár</button></div>
+  </div>
+  <div class="stage" id="stage">
+    <button class="nav l" id="prev" type="button" aria-label="Előző kép">‹</button>
+    <img id="lbi" alt="">
+    <button class="nav r" id="next" type="button" aria-label="Következő kép">›</button>
+  </div>
+  <div id="det" hidden></div>
+</div>
+<script>
+var D = __DATA__;
+(function(){
+  var items = D.items, cur = -1, detOpen = false;
+  function $(i){return document.getElementById(i)}
+  function esc(s){return String(s).replace(/[&<>"]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+  function fs(n){return n < 1024 ? n + " B" : n < 1048576 ? (n/1024).toFixed(0) + " KB" : (n/1048576).toFixed(1) + " MB"}
+  function fd(t){var d = new Date(t), p = function(x){return (x < 10 ? "0" : "") + x};
+    return d.getFullYear() + "." + p(d.getMonth()+1) + "." + p(d.getDate()) + ". " + p(d.getHours()) + ":" + p(d.getMinutes())}
+
+  var groups = {}, order = [];
+  items.forEach(function(it, i){
+    var d = it.dir || "";
+    if(!(d in groups)){groups[d] = []; order.push(d)}
+    groups[d].push(i);
+  });
+  var h = "";
+  order.forEach(function(d){
+    if(d || order.length > 1) h += "<h2>" + esc(d || "Képek") + "<span>" + groups[d].length + " kép</span></h2>";
+    h += '<div class="grid">';
+    groups[d].forEach(function(i){
+      var it = items[i];
+      h += '<button class="tile" type="button" data-i="' + i + '"><div class="ph"><img loading="lazy" alt="" src="' + it.t + '"></div>' +
+           '<span class="cap"><span class="nm">' + esc(it.n) + '</span><span class="mt">' + fs(it.s) + " · " + fd(it.d) + "</span></span></button>";
+    });
+    h += "</div>";
+  });
+  $("main").innerHTML = h;
+  $("sum").textContent = items.length + " kép";
+
+  function details(){
+    var it = items[cur], box = $("det");
+    var html = it.m.map(function(l){return "<div><b>" + esc(l[0]) + ":</b>" + esc(l[1]) + "</div>"}).join("");
+    if(it.p) html += "<div><b>Helyszín:</b>" + esc(it.p + (it.pm ? " (kézzel megadva)" : "")) + "</div>";
+    box.innerHTML = html || '<div class="note">Ehhez a képhez nincs metaadat.</div>';
+  }
+  function open(i){
+    if(i < 0 || i >= items.length) return;
+    cur = i;
+    var it = items[i];
+    $("lbi").src = it.f;
+    $("lbn").textContent = it.n;
+    $("lbm").textContent = fs(it.s) + " · " + fd(it.d) + "  (" + (i+1) + "/" + items.length + ")";
+    $("lb").classList.add("open");
+    document.body.style.overflow = "hidden";
+    if(detOpen) details();
+  }
+  function close(){$("lb").classList.remove("open"); document.body.style.overflow = ""; cur = -1}
+  function step(d){if(cur > -1) open((cur + d + items.length) % items.length)}
+  $("main").addEventListener("click", function(e){var t = e.target.closest(".tile"); if(t) open(+t.getAttribute("data-i"))});
+  $("lbx").onclick = close;
+  $("prev").onclick = function(){step(-1)};
+  $("next").onclick = function(){step(1)};
+  $("lbd").onclick = function(){detOpen = !detOpen; $("det").hidden = !detOpen; if(detOpen && cur > -1) details()};
+  document.addEventListener("keydown", function(e){
+    if(cur < 0) return;
+    if(e.key === "Escape") close(); else if(e.key === "ArrowLeft") step(-1); else if(e.key === "ArrowRight") step(1);
+  });
+  var sx = null;
+  $("stage").addEventListener("touchstart", function(e){sx = e.touches[0].clientX}, {passive:true});
+  $("stage").addEventListener("touchend", function(e){
+    if(sx === null) return;
+    var dx = e.changedTouches[0].clientX - sx;
+    if(Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
+    sx = null;
+  });
+})();
+<\/script>
+</body></html>
+</script>
+
+<script>
+(function(){
+  var $ = function(id){return document.getElementById(id)};
+  var items = [];       // {file, url, name, dir, size, date}
+  var shown = [];       // currently visible, in order
+  var cur = -1;
+
+  function fmtSize(n){
+    if(n < 1024) return n + " B";
+    if(n < 1048576) return (n/1024).toFixed(0) + " KB";
+    if(n < 1073741824) return (n/1048576).toFixed(1) + " MB";
+    return (n/1073741824).toFixed(2) + " GB";
+  }
+  function fmtDate(t){
+    var d = new Date(t), p = function(x){return (x<10?"0":"")+x};
+    return d.getFullYear()+"."+p(d.getMonth()+1)+"."+p(d.getDate())+". "+p(d.getHours())+":"+p(d.getMinutes());
+  }
+  function isImage(f){
+    return /^image\//.test(f.type) || /\.(jpe?g|png|gif|webp|bmp|avif|heic|svg)$/i.test(f.name);
+  }
+  function esc(s){
+    return String(s).replace(/[&<>"]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]});
+  }
+
+  function addFiles(list){
+    var added = 0;
+    Array.prototype.forEach.call(list, function(f){
+      if(!isImage(f)) return;
+      var rel = f.webkitRelativePath || "";
+      var dir = rel ? rel.split("/").slice(0,-1).join("/") : "";
+      items.push({file:f, url:URL.createObjectURL(f), name:f.name, dir:dir,
+                  size:f.size, date:f.lastModified});
+      added++;
+    });
+    if(!added){
+      $("main").innerHTML = '<div class="empty"><p class="big">Nem találtam képet</p>' +
+        '<p>Ebben a kijelölésben nincs kép. Próbáld újra másik fájlokkal.</p></div>';
+      return;
+    }
+    $("bar").hidden = false;
+    render();
+  }
+
+  function sorter(mode){
+    var parts = mode.split("-"), k = parts[0], dir = parts[1] === "a" ? 1 : -1;
+    return function(a, b){
+      if(k === "name") return dir * a.name.localeCompare(b.name, "hu", {numeric:true});
+      return dir * (a[k] - b[k]);
+    };
+  }
+
+  function render(){
+    var q = $("q").value.trim().toLowerCase();
+    var list = items.filter(function(it){return !q || it.name.toLowerCase().indexOf(q) > -1});
+    list.sort(sorter($("s").value));
+
+    var groups = {}, order = [];
+    list.forEach(function(it){
+      if(!(it.dir in groups)){groups[it.dir] = []; order.push(it.dir)}
+      groups[it.dir].push(it);
+    });
+    order.sort(function(a, b){return a.localeCompare(b, "hu", {numeric:true})});
+
+    shown = [];
+    var html = "";
+    order.forEach(function(d){
+      var g = groups[d];
+      if(d || order.length > 1){
+        html += '<h2 class="dir">' + esc(d || "Kiválasztott fájlok") +
+                '<span>' + g.length + ' kép</span></h2>';
+      }
+      html += '<div class="grid">';
+      g.forEach(function(it){
+        var idx = shown.push(it) - 1;
+        html += '<button class="tile" type="button" data-i="' + idx + '">' +
+          '<div class="ph"><img loading="lazy" decoding="async" alt="" src="' + it.url + '"></div>' +
+          '<span class="cap"><span class="nm">' + esc(it.name) + '</span>' +
+          '<span class="mt">' + fmtSize(it.size) + ' · ' + fmtDate(it.date) + '</span></span></button>';
+      });
+      html += '</div>';
+    });
+    if(!list.length){
+      html = '<div class="empty"><p class="big">Nincs találat</p><p>Törölj a keresőből, vagy írj be másik szót.</p></div>';
+    }
+    $("main").innerHTML = html;
+
+    var total = list.reduce(function(s, it){return s + it.size}, 0);
+    $("count").textContent = list.length + " kép (" + fmtSize(total) + " összesen)";
+  }
+
+  // ---------- metadata (EXIF) ----------
+  function parseExif(buf){
+    var v = new DataView(buf);
+    if(v.byteLength < 12 || v.getUint16(0) !== 0xFFD8) return null;
+    var p = 2;
+    while(p < v.byteLength - 10){
+      var m = v.getUint16(p);
+      if(m === 0xFFDA) break;
+      var len = v.getUint16(p + 2);
+      if(m === 0xFFE1 && v.getUint32(p + 4) === 0x45786966) return readTiff(v, p + 10);
+      p += 2 + len;
+    }
+    return null;
+  }
+  function readTiff(v, o){
+    var le = v.getUint16(o) === 0x4949;
+    function u16(x){return v.getUint16(x, le)}
+    function u32(x){return v.getUint32(x, le)}
+    var sizes = {1:1,2:1,3:2,4:4,5:8,7:1,9:4,10:8};
+    function value(type, cnt, at){
+      var out = [], i;
+      if(type === 2){
+        var str = "";
+        for(i = 0; i < cnt; i++){var c = v.getUint8(at + i); if(c) str += String.fromCharCode(c)}
+        return str.trim();
+      }
+      for(i = 0; i < cnt && i < 64; i++){
+        if(type === 3) out.push(u16(at + i*2));
+        else if(type === 4) out.push(u32(at + i*4));
+        else if(type === 9) out.push(v.getInt32(at + i*4, le));
+        else if(type === 5){var d = u32(at + i*8 + 4); out.push(d ? u32(at + i*8) / d : 0)}
+        else if(type === 10){var d2 = v.getInt32(at + i*8 + 4, le); out.push(d2 ? v.getInt32(at + i*8, le) / d2 : 0)}
+        else out.push(v.getUint8(at + i));
+      }
+      return out.length === 1 ? out[0] : out;
+    }
+    function ifd(off){
+      var res = {}, n = u16(o + off);
+      for(var i = 0; i < n; i++){
+        var e = o + off + 2 + i*12, type = u16(e + 2), cnt = u32(e + 4);
+        var at = (sizes[type] || 1) * cnt > 4 ? o + u32(e + 8) : e + 8;
+        try{res[u16(e)] = value(type, cnt, at)}catch(x){}
+      }
+      return res;
+    }
+    var i0 = ifd(u32(o + 4));
+    var ex = typeof i0[0x8769] === "number" ? ifd(i0[0x8769]) : {};
+    var gp = typeof i0[0x8825] === "number" ? ifd(i0[0x8825]) : {};
+    return {i0:i0, ex:ex, gp:gp};
+  }
+  function dms(a, ref){
+    if(!a || a.length !== 3) return null;
+    var r = a[0] + a[1]/60 + a[2]/3600;
+    return /^[SW]/i.test(ref || "") ? -r : r;
+  }
+  function metaLines(x){
+    var L = [], i0 = x.i0, ex = x.ex, gp = x.gp;
+    function add(k, val){ if(val !== undefined && val !== null && val !== "") L.push([k, val]); }
+    add("Fényképezőgép", [i0[0x010F], i0[0x0110]].filter(Boolean).join(" "));
+    add("Objektív", ex[0xA434]);
+    add("Készült", ex[0x9003] || i0[0x0132]);
+    if(typeof ex[0x829A] === "number" && ex[0x829A] > 0)
+      add("Záridő", ex[0x829A] < 1 ? "1/" + Math.round(1 / ex[0x829A]) + " s" : ex[0x829A] + " s");
+    if(typeof ex[0x829D] === "number" && ex[0x829D] > 0) add("Rekesz", "f/" + +ex[0x829D].toFixed(1));
+    if(ex[0x8827]) add("ISO", Array.isArray(ex[0x8827]) ? ex[0x8827][0] : ex[0x8827]);
+    if(typeof ex[0x920A] === "number" && ex[0x920A] > 0) add("Gyújtótávolság", +ex[0x920A].toFixed(1) + " mm");
+    var lat = dms(gp[2], gp[1]), lon = dms(gp[4], gp[3]);
+    var pos = (lat !== null && lon !== null && isFinite(lat) && isFinite(lon) && Math.abs(lat) <= 90 &&
+               Math.abs(lon) <= 180 && !(lat === 0 && lon === 0)) ? {lat:lat, lon:lon} : null;
+    if(pos) add("GPS", lat.toFixed(6) + ", " + lon.toFixed(6));
+    if(pos && typeof gp[6] === "number") add("Magasság", gp[6].toFixed(1) + " m");
+    return {lines:L, pos:pos};
+  }
+
+  // ---------- city + country from GPS (OpenStreetMap Nominatim, needs internet) ----------
+  var placeCache = {}, lastReq = 0;
+  function lookupPlace(pos){
+    var key = pos.lat.toFixed(3) + "," + pos.lon.toFixed(3);
+    if(key in placeCache) return placeCache[key];
+    var wait = Math.max(0, 1100 - (Date.now() - lastReq));   // max 1 request / second
+    lastReq = Date.now() + wait;
+    var pr = new Promise(function(r){setTimeout(r, wait)}).then(function(){
+      var url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=en" +
+                "&lat=" + pos.lat.toFixed(6) + "&lon=" + pos.lon.toFixed(6);
+      return fetch(url);
+    }).then(function(r){return r.json()}).then(function(d){
+      var a = d.address || {}, city = "";
+      ["city","town","village","municipality","hamlet","county"].some(function(k){
+        if(a[k]){city = a[k]; return true}
+      });
+      return [city, a.country].filter(Boolean).join(", ") || null;   // null = no result
+    }).catch(function(){return undefined}).then(function(res){        // undefined = no network
+      if(typeof res !== "string") delete placeCache[key];
+      return res;
+    });
+    placeCache[key] = pr;
+    return pr;
+  }
+
+  // ---------- place (stamp + details) ----------
+  var detOpen = false, detTok = 0, stampTok = 0;
+  function row(k, val){return '<div><b>' + esc(k) + ':</b>' + esc(val) + '</div>'}
+  function note(t){return '<div class="note">' + esc(t) + '</div>'}
+  function getMeta(it){
+    if(it.meta) return Promise.resolve(it.meta);
+    return it.file.slice(0, 262144).arrayBuffer().then(function(b){
+      var x = parseExif(b);
+      it.meta = x ? metaLines(x) : {lines:[], pos:null};
+      return it.meta;
+    }).catch(function(){it.meta = {lines:[], pos:null}; return it.meta});
+  }
+  var manual = {text:"", scope:"*", over:false};   // set from the "Helyszín megadása" menu
+  function manualFor(it){
+    return manual.text && (manual.scope === "*" || manual.scope === it.dir) ? manual.text : "";
+  }
+  // resolves to {text, state}: ok | manual | offline | none | nogps
+  function getPlace(it){
+    return getMeta(it).then(function(m){
+      var f = manualFor(it);
+      if(f && manual.over) return {text:f, state:"manual"};
+      if(!m.pos) return f ? {text:f, state:"manual"} : {text:"", state:"nogps"};
+      if(it.place) return {text:it.place, state:"ok"};
+      return lookupPlace(m.pos).then(function(p){
+        if(p){it.place = p; return {text:p, state:"ok"}}
+        if(f) return {text:f, state:"manual"};
+        return {text:"", state: p === undefined ? "offline" : "none"};
+      });
+    });
+  }
+
+  var stampEl = $("stamp");
+  function placeStamp(){
+    if(stampEl.hidden) return;
+    var s = $("stage").getBoundingClientRect(), i = $("lbi").getBoundingClientRect();
+    stampEl.style.right = Math.max(0, s.right - i.right) + 8 + "px";
+    stampEl.style.bottom = Math.max(0, s.bottom - i.bottom) + 8 + "px";
+  }
+  function showStamp(it){
+    var tok = ++stampTok;
+    stampEl.hidden = true;
+    getPlace(it).then(function(pl){
+      if(tok !== stampTok || !pl.text) return;
+      stampEl.textContent = pl.text;
+      stampEl.hidden = false;
+      placeStamp();
+    });
+  }
+  $("lbi").addEventListener("load", placeStamp);
+  window.addEventListener("resize", placeStamp);
+  if(window.ResizeObserver){ var ro = new ResizeObserver(placeStamp); ro.observe($("stage")); ro.observe($("lbi")); }
+
+  function showDetails(it){
+    if(!detOpen) return;
+    var tok = ++detTok, box = $("det");
+    box.innerHTML = note("Betöltés…");
+    getMeta(it).then(function(m){
+      if(tok !== detTok) return;
+      var html = m.lines.length ? m.lines.map(function(l){return row(l[0], l[1])}).join("")
+                                : note("Ebben a képben nincs beolvasható metaadat.");
+      box.innerHTML = html + (m.pos ? note("Helyszín: lekérdezés…") : "");
+      getPlace(it).then(function(pl){
+        if(tok !== detTok) return;
+        var tail;
+        if(pl.state === "ok") tail = row("Helyszín", pl.text);
+        else if(pl.state === "manual") tail = row("Helyszín", pl.text + " (kézzel megadva)");
+        else if(pl.state === "offline") tail = note("Helyszín: nem sikerült lekérdezni (internet kell).");
+        else if(pl.state === "none") tail = note("Helyszín: ehhez a GPS-ponthoz nincs találat.");
+        else tail = note("Helyszín: nincs érvényes GPS-adat ebben a képben.");
+        box.innerHTML = html + tail;
+      });
+    });
+  }
+  $("lbd").onclick = function(){
+    detOpen = !detOpen;
+    $("det").hidden = !detOpen;
+    this.setAttribute("aria-expanded", detOpen);
+    if(detOpen && cur > -1) showDetails(shown[cur]);
+  };
+
+  // lightbox
+  function open(i){
+    if(i < 0 || i >= shown.length) return;
+    cur = i;
+    var it = shown[i];
+    $("lbi").src = it.url;
+    $("lbi").alt = it.name;
+    $("lbn").textContent = it.name;
+    $("lbm").textContent = fmtSize(it.size) + " · " + fmtDate(it.date) +
+      (it.dir ? " · " + it.dir : "") + "  (" + (i+1) + "/" + shown.length + ")";
+    $("lb").classList.add("open");
+    showStamp(it);
+    showDetails(it);
+    document.body.style.overflow = "hidden";
+  }
+  function close(){
+    $("lb").classList.remove("open");
+    document.body.style.overflow = "";
+    cur = -1;
+  }
+  function step(d){ if(cur > -1) open((cur + d + shown.length) % shown.length); }
+
+  $("main").addEventListener("click", function(e){
+    var t = e.target.closest(".tile");
+    if(t) open(+t.getAttribute("data-i"));
+  });
+  $("lbx").onclick = close;
+  $("prev").onclick = function(){step(-1)};
+  $("next").onclick = function(){step(1)};
+  document.addEventListener("keydown", function(e){
+    if(cur < 0) return;
+    if(e.key === "Escape") close();
+    else if(e.key === "ArrowLeft") step(-1);
+    else if(e.key === "ArrowRight") step(1);
+  });
+
+  // swipe left/right in the lightbox
+  var sx = null;
+  $("stage").addEventListener("touchstart", function(e){sx = e.touches[0].clientX}, {passive:true});
+  $("stage").addEventListener("touchend", function(e){
+    if(sx === null) return;
+    var dx = e.changedTouches[0].clientX - sx;
+    if(Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
+    sx = null;
+  });
+
+  // file pickers
+  $("b1").onclick = function(){$("f1").click()};
+  $("b2").onclick = function(){$("f2").click()};
+  $("f1").addEventListener("change", function(){ addFiles(this.files); this.value = ""; });
+  $("f2").addEventListener("change", function(){ addFiles(this.files); this.value = ""; });
+  // ---------- export the loaded gallery into ONE html file ----------
+  var xBusy = false, xCancel = false, xUrl = null;
+
+  function decodeImage(file){
+    function viaImg(){
+      return new Promise(function(res, rej){
+        var u = URL.createObjectURL(file), im = new Image();
+        im.onload = function(){URL.revokeObjectURL(u); res(im)};
+        im.onerror = function(){URL.revokeObjectURL(u); rej(new Error("decode"))};
+        im.src = u;
+      });
+    }
+    if(window.createImageBitmap) return createImageBitmap(file, {imageOrientation:"from-image"}).catch(viaImg);
+    return viaImg();
+  }
+
+  // resize to maxW, optional stamp (bottom-right), returns a data: URI
+  function renderJpeg(src, maxW, quality, text){
+    var sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height;
+    var sc = sw > maxW ? maxW / sw : 1;
+    var w = Math.round(sw * sc), h = Math.round(sh * sc);
+    var c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    var g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);
+    g.imageSmoothingQuality = "high";
+    g.drawImage(src, 0, 0, w, h);
+    if(text){
+      var f = Math.max(12, Math.round(w * 0.024)), tw;
+      do{ g.font = "600 " + f + "px system-ui,sans-serif"; tw = g.measureText(text).width; f--; }
+      while(tw > w * 0.8 && f > 8);
+      f++;
+      var pad = Math.round(f * 0.5), bw = tw + pad * 2, bh = f + pad;
+      var x = w - bw - pad, y = h - bh - pad;
+      g.fillStyle = "rgba(0,0,0,.4)";
+      if(g.roundRect){g.beginPath(); g.roundRect(x, y, bw, bh, f * 0.3); g.fill();}
+      else g.fillRect(x, y, bw, bh);
+      g.fillStyle = "rgba(255,255,255,.95)";
+      g.textBaseline = "middle";
+      g.fillText(text, x + pad, y + bh / 2 + 1);
+    }
+    return new Promise(function(res, rej){
+      c.toBlob(function(b){
+        if(!b) return rej(new Error("blob"));
+        var r = new FileReader();
+        r.onload = function(){res(r.result)};
+        r.onerror = rej;
+        r.readAsDataURL(b);
+      }, "image/jpeg", quality);
+    });
+  }
+
+  async function exportGallery(){
+    var list = shown.slice();
+    if(!list.length || xBusy) return;
+    xBusy = true; xCancel = false;
+    $("xGo").disabled = true; $("xDone").hidden = true;
+    var W = +$("xW").value, Q = +$("xQ").value / 100;
+    var stampOn = $("xS").checked, gps = $("xG").checked;
+    var tpl = $("expTpl").textContent.replace(/<\\\/script>/g, "<\/script>").split("__DATA__");
+    var parts = [tpl[0], '{"items":['], written = 0, failed = 0, noPlace = 0, lock = null;
+    try{ if(navigator.wakeLock) lock = await navigator.wakeLock.request("screen"); }catch(e){}
+    try{
+      for(var i = 0; i < list.length && !xCancel; i++){
+        var it = list[i];
+        $("xProg").textContent = "Feldolgozás: " + (i + 1) + " / " + list.length + " – " + it.name;
+        try{
+          var meta = await getMeta(it), pl = await getPlace(it);
+          var place = (pl.state === "ok" || pl.state === "manual") ? pl.text : "";
+          if(!place && meta.pos) noPlace++;
+          var src = await decodeImage(it.file);
+          var full = await renderJpeg(src, W, Q, stampOn ? place : "");
+          var thumb = await renderJpeg(src, 360, 0.6, "");
+          if(src.close) src.close();
+          var lines = meta.lines.filter(function(l){return gps || (l[0] !== "GPS" && l[0] !== "Magasság")});
+          var o = {n:it.name, s:it.size, d:it.date, dir:it.dir, t:thumb, f:full, m:lines, p:place, pm:pl.state === "manual"};
+          parts.push((written ? "," : "") + JSON.stringify(o).replace(/</g, "\\u003c"));
+          written++;
+        }catch(e){ failed++; }
+      }
+      if(xCancel){ $("xProg").textContent = "Az exportálás megszakítva."; return; }
+      if(!written){ $("xProg").textContent = "Egyik képet sem sikerült feldolgozni."; return; }
+      parts.push("]}", tpl[1]);
+      var blob = new Blob(parts, {type:"text/html"});
+      if(xUrl) URL.revokeObjectURL(xUrl);
+      xUrl = URL.createObjectURL(blob);
+      var d = new Date(), p2 = function(x){return (x < 10 ? "0" : "") + x};
+      var a = $("xLink");
+      a.href = xUrl;
+      a.download = "galeria_" + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + "-" + p2(d.getHours()) + p2(d.getMinutes()) + ".html";
+      a.textContent = "Fájl letöltése (" + (blob.size / 1048576).toFixed(1) + " MB, " + written + " kép)";
+      $("xDone").hidden = false;
+      $("xProg").textContent = "Kész." + (failed ? " " + failed + " kép nem sikerült." : "") +
+        (noPlace ? " " + noPlace + " képnél nem sikerült a helyszín lekérdezése (internet kell)." : "");
+      try{ a.click(); }catch(e){}
+    }finally{
+      xBusy = false; $("xGo").disabled = false;
+      try{ if(lock) lock.release(); }catch(e){}
+    }
+  }
+  $("xBtn").onclick = function(){
+    if(!shown.length) return;
+    $("xInfo").textContent = shown.length + " kép kerül az exportba, a jelenlegi rendezéssel és keresési szűréssel. " +
+      "Sok képnél ez több percig tarthat. Közben maradj ezen az oldalon.";
+    $("xProg").textContent = ""; $("xDone").hidden = true;
+    $("xdlg").hidden = false;
+  };
+  $("xGo").onclick = exportGallery;
+  $("xX").onclick = function(){
+    if(xBusy){ xCancel = true; $("xProg").textContent = "Megszakítás…"; }
+    else $("xdlg").hidden = true;
+  };
+
+  // location menu
+  function closeDlg(){ $("dlg").hidden = true; }
+  function refreshPlace(){
+    $("locBtn").textContent = manual.text ? "Helyszín: " + manual.text : "Helyszín megadása";
+    if(cur > -1){ showStamp(shown[cur]); showDetails(shown[cur]); }
+  }
+  $("locBtn").onclick = function(){
+    var counts = {};
+    items.forEach(function(it){counts[it.dir] = (counts[it.dir] || 0) + 1});
+    var dirs = Object.keys(counts).sort(function(a, b){return a.localeCompare(b, "hu", {numeric:true})});
+    var h = '<option value="*">Az összes betöltött képre (' + items.length + ')</option>';
+    if(dirs.length > 1 || (dirs[0] || "")){
+      dirs.forEach(function(d){
+        h += '<option value="' + esc(d) + '">' + esc(d || "Kiválasztott fájlok") + ' (' + counts[d] + ' kép)</option>';
+      });
+    }
+    $("dScope").innerHTML = h;
+    $("dScope").value = manual.scope;
+    if($("dScope").value !== manual.scope) $("dScope").value = "*";
+    $("dText").value = manual.text;
+    $("dOver").checked = manual.over;
+    $("dlg").hidden = false;
+    $("dText").focus();
+  };
+  $("dOk").onclick = function(){
+    manual = {text:$("dText").value.trim(), scope:$("dScope").value, over:$("dOver").checked};
+    closeDlg(); refreshPlace();
+  };
+  $("dClear").onclick = function(){
+    manual = {text:"", scope:"*", over:false};
+    closeDlg(); refreshPlace();
+  };
+  $("dX").onclick = closeDlg;
+  $("dlg").addEventListener("click", function(e){ if(e.target === this) closeDlg(); });
+  $("dText").addEventListener("keydown", function(e){ if(e.key === "Enter") $("dOk").click(); });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape" && !$("dlg").hidden) closeDlg(); });
+  $("q").addEventListener("input", render);
+  $("s").addEventListener("change", render);
+})();
+</script>
+</body>
+</html>

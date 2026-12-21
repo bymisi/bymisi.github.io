@@ -10,7 +10,8 @@
   /* Per-group font scale factors, set automatically by fitToScreen() in the script */
   --k-top:1;--k-sec:1;--k-sens:1;--k-block:1;--k-timer:1;--k-stat:1;--k-valve:1;--k-foot:1}
 *{box-sizing:border-box}
-html,body,.app{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html,body,.app{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button,input,select,output{font:inherit}
 output{display:block}
 .app{height:100dvh;max-height:100dvh;overflow-x:hidden;overflow-y:auto;
@@ -196,7 +197,7 @@ select{appearance:none;-webkit-appearance:none;background-color:#102237;backgrou
 <div class="sectionline"><span>01 / Sensors and inputs</span><small>TOUCH TO ADJUST</small></div>
 <section class="sensors">
  <div class="panel sensor thermal-box" id="outdoorBox"><span class="kicker">Outdoor</span><strong><span id="outVal">5</span><em> °C</em></strong><input id="outdoor" type="range" min="-60" max="60" step="5" value="5"><span class="sub">Outdoor sensor</span></div>
- <div class="panel sensor thermal-box" id="hallBox"><span class="kicker">Hall</span><strong><span id="hallVal">19</span><em> °C</em></strong><input id="hall" type="range" min="10" max="32" value="19"><span class="sub">Measured temperature</span></div>
+ <div class="panel sensor thermal-box" id="hallBox"><span class="kicker">Hall</span><strong><span id="hallVal">20</span><em> °C</em></strong><input id="hall" type="range" min="10" max="32" value="20"><span class="sub">Measured temperature</span></div>
  <div class="panel sensor">
    <span class="kicker">Pipe thermostat</span>
    <strong><span id="pipeVal">&lt; 40</span><em> °C</em></strong>
@@ -276,13 +277,16 @@ select{appearance:none;-webkit-appearance:none;background-color:#102237;backgrou
 
 <script>
 'use strict';
+// Suppress long-press context menu on mobile/desktop so the UI behaves like a native app
+document.addEventListener('contextmenu', e => e.preventDefault());
+
 const $=id=>document.getElementById(id);
 const pipeValues=[40,45,50];
 const manual={child:25,work:23,bed:22};
-let season=0, offsetMs=0, currentTempoMult=1, wasDoubleCritical=false, prevMatches={out:false,child:false,work:false,bed:false};
+let season=0, offsetMs=0, currentTempoMult=1, wasDoubleCritical=false, wasTempMatch=false;
 
 let fwRaf = null;
-function triggerMatchFireworks(tempC, labelText){
+function triggerMatchFireworks(tempC){
   // Clean up any existing fireworks layer
   document.querySelectorAll('.fw-canvas,.fw-banner-wrap').forEach(el => el.remove());
   if (fwRaf) { cancelAnimationFrame(fwRaf); fwRaf = null; }
@@ -293,7 +297,7 @@ function triggerMatchFireworks(tempC, labelText){
 
   const bannerWrap = document.createElement('div');
   bannerWrap.className = 'fw-banner-wrap';
-  bannerWrap.innerHTML = `<div class="fw-badge">✦ ${labelText} · ${tempC} °C ✦</div>`;
+  bannerWrap.innerHTML = `<div class="fw-badge">✦ OUTDOOR = HALL · ${tempC} °C ✦</div>`;
   document.body.appendChild(bannerWrap);
 
   const ctx = canvas.getContext('2d');
@@ -311,7 +315,6 @@ function triggerMatchFireworks(tempC, labelText){
     ['#f72585', '#b5179e', '#4cc9f0', '#ffe082', '#ffffff']
   ];
 
-  const rockets = [];
   const particles = [];
   let flashAlpha = 0.28;
 
@@ -482,6 +485,11 @@ function applyThermalStyle(sliderId, valId, boxId, isSubtleBox){
 }
 function update(){
  const out=+$('outdoor').value, hall=+$('hall').value, pipe=+$('pipe').value, highHumidity=+$('humidity').value===1;
+ const isTempMatch=(out===hall);
+ if(isTempMatch && !wasTempMatch){
+   triggerMatchFireworks(out);
+ }
+ wasTempMatch=isTempMatch;
  $('outVal').textContent=out; $('hallVal').textContent=hall;
  $('pipeVal').textContent=pipe===40?'< 40':pipe;
 
@@ -533,26 +541,6 @@ function update(){
  
  const active=activeTimer();
  const values={child:active?+$('tChild').value:manual.child,work:active?+$('tWork').value:manual.work,bed:active?+$('tBed').value:manual.bed};
-
- // Check temperature equality between Hall and Outdoor or any active Room Thermostat
- const curMatches={
-   out: out===hall,
-   child: values.child===hall,
-   work: values.work===hall,
-   bed: values.bed===hall
- };
- const matchLabels={
-   out: 'OUTDOOR = HALL',
-   child: "CHILDREN'S ROOM = HALL",
-   work: 'STUDY = HALL',
-   bed: 'BEDROOM = HALL'
- };
- const newlyMatched=['out','child','work','bed'].filter(k=>curMatches[k] && !prevMatches[k]);
- if(newlyMatched.length){
-   const key=newlyMatched[newlyMatched.length-1];
-   triggerMatchFireworks(hall, matchLabels[key]);
- }
- prevMatches=curMatches;
  
  [['child','spChild','vChild','modeChild'],['work','spWork','vWork','modeWork'],['bed','spBed','vBed','modeBed']].forEach(([k,input,outId,modeId])=>{
    $(input).value=values[k];$(input).disabled=active;$(outId).textContent=values[k]+' °C';
@@ -945,7 +933,6 @@ window.addEventListener('orientationchange', scheduleFit);
 if (window.visualViewport) window.visualViewport.addEventListener('resize', scheduleFit);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitToScreen);
 fitToScreen();
-document.addEventListener('contextmenu', e => e.preventDefault());
 </script>
 </body>
 </html>
