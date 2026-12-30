@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Android version</title>
+<style>
+  :root { --bg:#eef6f0; --ink:#10261a; --accent:#1f7a45; color-scheme:light dark; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1c15; --ink:#e4f4e9; --accent:#3ddc84; } }
+  body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:24px; padding:20px; box-sizing:border-box; font-family:system-ui,sans-serif; background:var(--bg); color:var(--ink); text-align:center; }
+  button { font:inherit; font-size:1.2rem; padding:16px 28px; border:0; border-radius:12px; background:var(--accent); color:var(--bg); }
+  #version { font-size:2.4rem; font-weight:700; min-height:3rem; }
+  #note { max-width:32ch; }
+</style>
+</head>
+<body>
+  <button id="checkButton">Show Android version</button>
+  <div id="version" aria-live="polite"></div>
+  <div id="note"></div>
+<script>
+// Show the result and an optional explanation
+function showResult(versionText, noteText) {
+  document.getElementById("version").textContent = versionText;
+  document.getElementById("note").textContent = noteText || "";
+}
+
+// Ask the browser for the real platform version (Chromium-based browsers)
+async function detectAndroidVersion() {
+  const uaData = navigator.userAgentData;
+  if (uaData && uaData.getHighEntropyValues) {
+    try {
+      const info = await uaData.getHighEntropyValues(["platformVersion", "model"]);
+      if (info.platform === "Android" && info.platformVersion) {
+        const major = info.platformVersion.split(".")[0];
+        showResult("Android " + major, info.model ? "Device: " + info.model : "");
+        return;
+      }
+    } catch (error) {
+      console.warn("High entropy values are not available:", error);
+    }
+  }
+  // Fallback: the user agent string is often frozen at "Android 10"
+  const match = navigator.userAgent.match(/Android\s([\d.]+)/);
+  if (match) {
+    showResult("Android " + match[1] + "?", "This may be wrong: the browser hides the real version. Open this page in Chrome over https or as a local file.");
+  } else {
+    showResult("Not detected", "No Android version found. Are you on an Android phone?");
+  }
+}
+
+document.getElementById("checkButton").addEventListener("click", detectAndroidVersion);
+</script>
+</body>
+</html>
