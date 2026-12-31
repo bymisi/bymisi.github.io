@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TTS Hu/Ro — Remote UI</title>
+  <style>
+    :root { --bg:#0f131a; --card:#171d28; --line:#2a3446; --txt:#e8eef8; --mut:#9aa8bf; --acc:#3b82f6; --ok:#22c55e; --err:#ef4444; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--txt); padding:16px; }
+    .wrap { max-width:780px; margin:0 auto; display:grid; gap:14px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; display:grid; gap:12px; }
+    .top-bar { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+    h1 { margin:0; font-size:1.2rem; }
+    .srv-badge { display:inline-flex; align-items:center; gap:7px; padding:6px 12px; border-radius:999px; font-size:.82rem; font-weight:600; border:1px solid var(--line); background:#0d1117; color:var(--mut); }
+    .srv-badge::before { content:""; width:8px; height:8px; border-radius:50%; background:currentColor; }
+    .srv-badge.online { color:var(--ok); border-color:rgba(34,197,94,.45); background:rgba(34,197,94,.12); }
+    .srv-badge.offline { color:var(--err); border-color:rgba(239,68,68,.5); background:rgba(239,68,68,.14); }
+    .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; }
+    label { display:grid; gap:5px; font-size:.85rem; color:var(--mut); }
+    .field-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    select, input, textarea { width:100%; background:#0d1117; color:var(--txt); border:1px solid var(--line); border-radius:10px; padding:10px; font-size:.95rem; }
+    textarea { min-height:160px; resize:vertical; line-height:1.45; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    button, a.btn { display:inline-block; text-decoration:none; border:0; border-radius:10px; padding:11px 16px; font-weight:600; cursor:pointer; background:var(--acc); color:#fff; }
+    button.sec { background:#253044; }
+    button.mini { padding:5px 10px; font-size:.8rem; border-radius:8px; }
+    button.toggle-on { background:#1d4ed8; box-shadow:inset 0 0 0 1px rgba(147,197,253,.45); }
+    .chk { display:flex; align-items:center; gap:8px; color:var(--txt); font-size:.9rem; }
+    .chk input { width:auto; }
+    .chk.disabled { opacity:.48; }
+    .status { font-size:.9rem; color:var(--mut); word-break:break-word; }
+    .status.err { color:var(--err); font-weight:600; }
+    .ok { color:var(--ok); }
+    .prog-wrap { display:none; gap:6px; }
+    .prog-head { display:flex; justify-content:space-between; font-size:.85rem; color:var(--mut); }
+    .prog-track { width:100%; height:12px; background:#0d1117; border:1px solid var(--line); border-radius:999px; overflow:hidden; }
+    .prog-fill { height:100%; width:0%; background:linear-gradient(90deg,var(--acc),var(--ok)); transition:width .25s ease; }
+
+    /* Teljes képernyős szerkesztő + egysoros, sűrített fejléc */
+    .editor-modal { position:fixed; inset:0; z-index:999; display:none; flex-direction:column; background:var(--bg); padding:8px; gap:6px; }
+    .editor-modal.open { display:flex; }
+    .editor-bar { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:nowrap; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:6px 8px; min-height:40px; }
+    .editor-tools { display:flex; align-items:center; gap:4px; flex-wrap:nowrap; min-width:0; }
+    .editor-bar button.mini { padding:4px 9px; font-size:.85rem; line-height:1.2; border-radius:7px; white-space:nowrap; }
+    .color-dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; vertical-align:middle; border:1px solid rgba(255,255,255,.35); }
+    .editor-meta { font-size:.75rem; color:var(--mut); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .editor-body { flex:1; min-height:0; display:flex; background:#05070a; border:1px solid var(--line); border-radius:10px; overflow:hidden; position:relative; }
+    .gutter { width:48px; flex:0 0 48px; background:#040608; border-right:1px solid var(--line); color:#6e7f99; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; overflow:hidden; user-select:none; padding:12px 6px; text-align:right; }
+    .editor-body.no-lines .gutter { display:none; }
+    .gutter-line { display:flex; align-items:flex-start; justify-content:flex-end; white-space:pre; }
+    .gutter-line.wrap-cont { color:#3d4a5e; }
+    .editor-textarea { flex:1; min-width:0; height:100%; border:0; border-radius:0; background:transparent; color:#e8eef8; resize:none; line-height:1.55; padding:12px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .editor-textarea:focus { outline:none; }
+    .editor-measure { position:fixed; left:-99999px; top:0; visibility:hidden; pointer-events:none; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; line-height:1.55; padding:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="top-bar">
+        <h1>TTS Hu/Ro — Távoli vezérlő</h1>
+        <span id="srvBadge" class="srv-badge">Állapot ellenőrzése...</span>
+      </div>
+      <label>Backend URL (zrok)
+        <input id="backendUrl" type="url" placeholder="https://misi.share.zrok.io" />
+      </label>
+      <div class="grid2">
+        <label>Mód
+          <select id="mode">
+            <option value="online">Online (edge-tts)</option>
+            <option value="offline">Offline (Piper proot)</option>
+          </select>
+        </label>
+        <label>Nyelv
+          <select id="lang">
+            <option value="hu">Magyar (hu-HU)</option>
+            <option value="ro">Román (ro-RO)</option>
+          </select>
+        </label>
+        <label id="voiceWrap">Hang
+          <select id="voice">
+            <option value="female">Női (Noémi / Alina)</option>
+            <option value="male">Férfi (Tamás / Emil)</option>
+          </select>
+        </label>
+        <label>Sebesség
+          <select id="speed">
+            <option value="1">1 — Nagyon lassú</option>
+            <option value="2">2 — Még lassabb</option>
+            <option value="3">3 — Kicsit lassabb</option>
+            <option value="4" selected>4 — Normál</option>
+            <option value="5">5 — Kicsit gyorsabb</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="grid2">
+        <label>Forrás típusa
+          <select id="sourceType">
+            <option value="text">Szöveg</option>
+            <option value="local_file">Helyi szövegfájl (.txt)</option>
+            <option value="url">Weboldal / URL</option>
+          </select>
+        </label>
+        <label id="fileWrap" style="display:none">Helyi szövegfájl kiválasztás
+          <input id="localFile" type="file" accept=".txt,text/plain" />
+        </label>
+        <label id="urlWrap" style="display:none">URL
+          <input id="url" type="url" placeholder="https://..." />
+        </label>
+      </div>
+
+      <div id="textWrap" style="display:grid; gap:5px;">
+        <div class="field-head">
+          <span style="font-size:.85rem; color:var(--mut);">Szöveg</span>
+          <button class="sec mini" id="btnExpandEditor" type="button">Teljes képernyő</button>
+        </div>
+        <textarea id="text" placeholder="Írd vagy másold ide a szöveget..."></textarea>
+      </div>
+
+      <label class="chk" id="dropParaWrap">
+        <input id="dropPara" type="checkbox" checked />
+        Bekezdésszámok elhagyása előfeldolgozáskor
+      </label>
+
+      <label class="chk" id="trimJwWrap">
+        <input id="trimJw" type="checkbox" checked />
+        Weboldal automatikus eleje/vége vágása (URL-nél)
+      </label>
+
+      <label class="chk">
+        <input id="rawText" type="checkbox" />
+        Abszolút nyers szöveg (minden szűrés kikapcsolása)
+      </label>
+
+      <div class="row">
+        <button class="sec" id="btnPreview" type="button">Előnézet / Tisztítás</button>
+        <button id="btnGen" type="button">Hang generálása</button>
+      </div>
+
+      <div class="prog-wrap" id="progWrap">
+        <div class="prog-head">
+          <span id="progStage">Várakozás...</span>
+          <span id="progText">0% (0/0)</span>
+        </div>
+        <div class="prog-track">
+          <div class="prog-fill" id="progFill"></div>
+        </div>
+      </div>
+
+      <div class="status" id="status">Kész.</div>
+    </div>
+
+    <div class="card" id="resultCard" style="display:none">
+      <div id="resultInfo" class="status ok"></div>
+      <div class="row">
+        <a class="btn" id="downloadLink" download>Hangfájl letöltése</a>
+        <span id="sizeInfo" class="status"></span>
+      </div>
+      <div id="ttlInfo" class="status">A fájl a letöltés után még 10 percig elérhető a szerveren.</div>
+    </div>
+  </div>
+
+  <div class="editor-modal" id="editorModal" role="dialog" aria-modal="true" aria-label="Teljes képernyős szövegszerkesztő">
+    <div class="editor-bar">
+      <div class="editor-tools">
+        <button class="sec mini" id="btnFontDown" type="button" title="Kisebb betű" aria-label="Kisebb betű">−</button>
+        <button class="sec mini" id="btnFontUp" type="button" title="Nagyobb betű" aria-label="Nagyobb betű">+</button>
+        <button class="sec mini toggle-on" id="btnToggleLines" type="button" title="Sorszámozás ki/be" aria-label="Sorszámozás ki/be" aria-pressed="true">#</button>
+        <button class="sec mini" id="btnCycleColor" type="button" title="Szöveg színe (fehér / zöld / sárga)" aria-label="Szöveg színe"><span class="color-dot" id="colorDot"></span>Szín</button>
+        <span class="editor-meta" id="editorStats">0 · 0s</span>
+      </div>
+      <button class="mini" id="btnCloseEditor" type="button" title="Kész" aria-label="Kész">✓</button>
+    </div>
+    <div class="editor-body" id="editorBody">
+      <div class="gutter" id="gutter" aria-hidden="true"></div>
+      <textarea class="editor-textarea" id="editorArea" placeholder="Teljes képernyős szerkesztés..."></textarea>
+    </div>
+  </div>
+  <div class="editor-measure" id="editorMeasure" aria-hidden="true"></div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const STORAGE_KEY = "tts_zrok_backend_url";
+    const FONT_STORAGE_KEY = "tts_editor_font_px";
+    const LINES_STORAGE_KEY = "tts_editor_show_lines";
+    const COLOR_STORAGE_KEY = "tts_editor_text_color";
+    const modeEl = $("mode"), srcEl = $("sourceType"), statusEl = $("status");
+
+    const TEXT_COLORS = [
+      { key: "green", label: "Zöld", hex: "#4ade80" },
+      { key: "yellow", label: "Sárga", hex: "#facc15" },
+      { key: "white", label: "Fehér", hex: "#e8eef8" },
+    ];
+
+    $("backendUrl").value = localStorage.getItem(STORAGE_KEY) || "https://misi.share.zrok.io";
+    $("backendUrl").addEventListener("change", () => {
+      localStorage.setItem(STORAGE_KEY, baseUrl());
+      checkServer();
+    });
+
+    function baseUrl() {
+      return ($("backendUrl").value || "").trim().replace(/\/+$/, "");
+    }
+
+    function setStatus(msg, isErr = false) {
+      statusEl.textContent = msg;
+      statusEl.className = isErr ? "status err" : "status";
+    }
+
+    function setServerBadge(online) {
+      const b = $("srvBadge");
+      b.className = online ? "srv-badge online" : "srv-badge offline";
+      b.textContent = online ? "Backend Termux szerver online" : "Backend Termux szerver offline";
+    }
+
+    function formatBytes(bytes) {
+      const n = Number(bytes);
+      if (!Number.isFinite(n) || n < 0) return "";
+      if (n < 1024) return `${n} B`;
+      if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+      if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+      return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+    }
+
+    async function fetchFileSize(url) {
+      try {
+        const r = await fetch(url, { method: "HEAD" });
+        if (!r.ok) return "";
+        const len = r.headers.get("Content-Length");
+        return len ? formatBytes(len) : "";
+      } catch (_) {
+        return "";
+      }
+    }
+
+    function syncVisibility() {
+      $("voiceWrap").style.display = modeEl.value === "online" ? "" : "none";
+      $("fileWrap").style.display = srcEl.value === "local_file" ? "" : "none";
+      $("urlWrap").style.display = srcEl.value === "url" ? "" : "none";
+      $("textWrap").style.display = srcEl.value === "url" ? "none" : "grid";
+    }
+    modeEl.addEventListener("change", syncVisibility);
+    srcEl.addEventListener("change", syncVisibility);
+    syncVisibility();
+
+    /* Teljes képernyős szerkesztő + színváltó + kapcsolható sorszámozás */
+    let editorFontPx = Math.max(12, Math.min(28, Number(localStorage.getItem(FONT_STORAGE_KEY)) || 14));
+    const savedLines = localStorage.getItem(LINES_STORAGE_KEY);
+    let showLineNumbers = savedLines === null ? true : savedLines === "1";
+    const savedColor = localStorage.getItem(COLOR_STORAGE_KEY);
+    let colorIdx = Math.max(0, TEXT_COLORS.findIndex(c => c.key === savedColor));
+    let gutterRaf = null;
+
+    function applyTextColor() {
+      const cur = TEXT_COLORS[colorIdx] || TEXT_COLORS[0];
+      $("editorArea").style.color = cur.hex;
+      $("colorDot").style.background = cur.hex;
+      $("btnCycleColor").title = `Szín: ${cur.label} (katt: váltás)`;
+      localStorage.setItem(COLOR_STORAGE_KEY, cur.key);
+    }
+    applyTextColor();
+
+    $("btnCycleColor").addEventListener("click", () => {
+      colorIdx = (colorIdx + 1) % TEXT_COLORS.length;
+      applyTextColor();
+    });
+
+    function formatCompactLen(n) {
+      if (n >= 10000) return `${(n / 1000).toFixed(1)}k`;
+      return String(n);
+    }
+
+    function updateEditorStats() {
+      const v = $("editorArea").value || "";
+      const lines = v ? v.split("\n").length : 0;
+      $("editorStats").textContent = `${formatCompactLen(v.length)} · ${lines}s`;
+      $("editorStats").title = `${v.length} karakter · ${lines} sor · ${editorFontPx}px`;
+    }
+
+    function applyLineNumberState() {
+      const btn = $("btnToggleLines");
+      $("editorBody").classList.toggle("no-lines", !showLineNumbers);
+      btn.setAttribute("aria-pressed", String(showLineNumbers));
+      btn.classList.toggle("toggle-on", showLineNumbers);
+      localStorage.setItem(LINES_STORAGE_KEY, showLineNumbers ? "1" : "0");
+      if (showLineNumbers) {
+        scheduleGutter();
+      }
+    }
+
+    function renderGutter() {
+      gutterRaf = null;
+      if (!showLineNumbers || !$("editorModal").classList.contains("open")) return;
+
+      const area = $("editorArea");
+      const gutter = $("gutter");
+      const measure = $("editorMeasure");
+
+      const text = area.value || "";
+      const logicalLines = text.split("\n");
+      const cs = getComputedStyle(area);
+      const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+      const innerW = Math.max(40, area.clientWidth - padX);
+      const lineH = parseFloat(cs.lineHeight) || (editorFontPx * 1.55);
+
+      measure.style.fontSize = editorFontPx + "px";
+      measure.style.width = innerW + "px";
+      gutter.style.fontSize = Math.max(10, Math.round(editorFontPx * 0.78)) + "px";
+      gutter.style.lineHeight = lineH + "px";
+
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < logicalLines.length; i++) {
+        const sample = logicalLines[i].length ? logicalLines[i] : " ";
+        measure.textContent = sample;
+        const wrapCount = Math.max(1, Math.round(measure.getBoundingClientRect().height / lineH));
+
+        const firstEl = document.createElement("div");
+        firstEl.className = "gutter-line";
+        firstEl.style.height = lineH + "px";
+        firstEl.textContent = String(i + 1);
+        frag.appendChild(firstEl);
+
+        for (let w = 1; w < wrapCount; w++) {
+          const contEl = document.createElement("div");
+          contEl.className = "gutter-line wrap-cont";
+          contEl.style.height = lineH + "px";
+          contEl.textContent = "↳";
+          frag.appendChild(contEl);
+        }
+      }
+
+      gutter.innerHTML = "";
+      gutter.appendChild(frag);
+      gutter.scrollTop = area.scrollTop;
+    }
+
+    function scheduleGutter() {
+      if (!showLineNumbers || gutterRaf) return;
+      gutterRaf = requestAnimationFrame(renderGutter);
+    }
+
+    function applyEditorFont() {
+      $("editorArea").style.fontSize = editorFontPx + "px";
+      localStorage.setItem(FONT_STORAGE_KEY, String(editorFontPx));
+      updateEditorStats();
+      scheduleGutter();
+    }
+
+    function openEditor() {
+      $("editorArea").value = $("text").value;
+      $("editorModal").classList.add("open");
+      applyTextColor();
+      applyEditorFont();
+      applyLineNumberState();
+      updateEditorStats();
+      $("editorArea").focus();
+    }
+
+    function closeEditor() {
+      $("text").value = $("editorArea").value;
+      $("editorModal").classList.remove("open");
+    }
+
+    $("btnExpandEditor").addEventListener("click", openEditor);
+    $("btnCloseEditor").addEventListener("click", closeEditor);
+    $("btnToggleLines").addEventListener("click", () => {
+      showLineNumbers = !showLineNumbers;
+      applyLineNumberState();
+    });
+    $("editorArea").addEventListener("input", () => {
+      $("text").value = $("editorArea").value;
+      updateEditorStats();
+      scheduleGutter();
+    });
+    $("editorArea").addEventListener("scroll", () => {
+      if (showLineNumbers) {
+        $("gutter").scrollTop = $("editorArea").scrollTop;
+      }
+    });
+    window.addEventListener("resize", scheduleGutter);
+    $("btnFontDown").addEventListener("click", () => {
+      editorFontPx = Math.max(12, editorFontPx - 2);
+      applyEditorFont();
+    });
+    $("btnFontUp").addEventListener("click", () => {
+      editorFontPx = Math.min(28, editorFontPx + 2);
+      applyEditorFont();
+    });
+
+    function syncRawMode() {
+      const raw = $("rawText").checked;
+      $("dropPara").disabled = raw;
+      $("trimJw").disabled = raw;
+      $("dropParaWrap").classList.toggle("disabled", raw);
+      $("trimJwWrap").classList.toggle("disabled", raw);
+    }
+    $("rawText").addEventListener("change", syncRawMode);
+    syncRawMode();
+
+    $("localFile").addEventListener("change", async e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const content = await file.text();
+        $("text").value = content;
+        if ($("editorModal").classList.contains("open")) {
+          $("editorArea").value = content;
+          updateEditorStats();
+          scheduleGutter();
+        }
+        setStatus(`Betöltve: ${file.name} (${formatBytes(file.size)})`);
+      } catch (_) {
+        setStatus("Nem sikerült beolvasni a helyi fájlt.", true);
+      }
+    });
+
+    function setProgress(pct, done, total, stage) {
+      $("progWrap").style.display = "grid";
+      const safePct = Math.max(0, Math.min(100, Number(pct) || 0));
+      $("progFill").style.width = safePct + "%";
+      $("progText").textContent = `${safePct}% (${done || 0}/${total || 0})`;
+      if (stage) $("progStage").textContent = stage;
+    }
+
+    async function checkServer() {
+      const b = baseUrl();
+      if (!b) { setServerBadge(false); return false; }
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 3500);
+      try {
+        const r = await fetch(`${b}/api/files`, { signal: ctrl.signal });
+        if (!r.ok) { setServerBadge(false); return false; }
+        setServerBadge(true);
+        return true;
+      } catch (_) {
+        setServerBadge(false);
+        return false;
+      } finally {
+        clearTimeout(t);
+      }
+    }
+    checkServer();
+    setInterval(checkServer, 8000);
+
+    function payload() {
+      const apiSourceType = srcEl.value === "url" ? "url" : "text";
+      return {
+        mode: modeEl.value,
+        lang: $("lang").value,
+        voice: $("voice").value,
+        speed: $("speed").value,
+        source_type: apiSourceType,
+        url: $("url").value,
+        text: $("text").value,
+        drop_paragraphs: $("dropPara").checked,
+        trim_jw: $("trimJw").checked,
+        raw_text: $("rawText").checked,
+      };
+    }
+
+    async function runPreview(switchToText = true) {
+      setStatus("Előfeldolgozás...");
+      try {
+        const res = await fetch(`${baseUrl()}/api/preview`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload())
+        });
+        const data = await res.json();
+        if (!res.ok) { setStatus("Hiba: " + (data.error || res.status), true); return; }
+        setServerBadge(true);
+        $("text").value = data.cleaned;
+        if ($("editorModal").classList.contains("open")) {
+          $("editorArea").value = data.cleaned;
+          updateEditorStats();
+          scheduleGutter();
+        }
+        if (switchToText) {
+          srcEl.value = "text";
+          syncVisibility();
+        }
+        setStatus($("rawText").checked ? `Nyers szöveg (${data.chunks_count} szelet).` : `Tisztítva (${data.chunks_count} szelet).`);
+      } catch (_) {
+        setServerBadge(false);
+        setStatus("Backend Termux szerver offline", true);
+      }
+    }
+
+    $("btnPreview").addEventListener("click", () => runPreview(true));
+    $("trimJw").addEventListener("change", () => {
+      if (!$("rawText").checked && srcEl.value === "url" && $("url").value.trim()) {
+        runPreview(false);
+      }
+    });
+
+    let pollTimer = null;
+    $("btnGen").addEventListener("click", async () => {
+      if (pollTimer) clearInterval(pollTimer);
+      $("btnGen").disabled = true;
+      $("resultCard").style.display = "none";
+      $("sizeInfo").textContent = "";
+      setProgress(0, 0, 0, "Feladat indítása...");
+      setStatus("Feladat indítása...");
+      try {
+        const b = baseUrl();
+        const res = await fetch(`${b}/api/generate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload())
+        });
+        const { job_id } = await res.json();
+        setServerBadge(true);
+        pollTimer = setInterval(async () => {
+          let stRes;
+          try {
+            stRes = await fetch(`${b}/api/status/${job_id}`);
+          } catch (_) {
+            setServerBadge(false);
+            setStatus("Backend Termux szerver offline", true);
+            return;
+          }
+          if (!stRes.ok) {
+            clearInterval(pollTimer);
+            $("btnGen").disabled = false;
+            setStatus("Feladat lejárt vagy nem található.", true);
+            return;
+          }
+          const st = await stRes.json();
+          setProgress(st.percent, st.chunks_done, st.chunks_total, st.stage || st.status);
+          if (st.status === "error") {
+            clearInterval(pollTimer);
+            $("btnGen").disabled = false;
+            setStatus("Hiba: " + st.error, true);
+            return;
+          }
+          if (st.status === "done") {
+            clearInterval(pollTimer);
+            $("btnGen").disabled = false;
+            const dlUrl = `${b}${st.download_path}`;
+            $("resultCard").style.display = "";
+            $("resultInfo").textContent = `Fájl: ${st.filename}`;
+            $("downloadLink").href = dlUrl;
+            $("downloadLink").download = st.filename;
+            $("sizeInfo").textContent = "Méret lekérése...";
+            const sizeTxt = st.size_bytes ? formatBytes(st.size_bytes) : await fetchFileSize(dlUrl);
+            $("sizeInfo").textContent = sizeTxt ? `Méret: ${sizeTxt}` : "";
+            if (st.downloaded && typeof st.remaining_seconds === "number") {
+              const m = Math.floor(st.remaining_seconds / 60);
+              const s = st.remaining_seconds % 60;
+              $("ttlInfo").textContent = `Letöltve — kb. ${m}p ${s}mp múlva törlődik a szerverről.`;
+            }
+            setStatus("Elkészült, letölthető.");
+            return;
+          }
+          setStatus(`Generálás: ${st.stage || st.status}`);
+        }, 1200);
+      } catch (_) {
+        $("btnGen").disabled = false;
+        setServerBadge(false);
+        setStatus("Backend Termux szerver offline", true);
+      }
+    });
+  </script>
+</body>
+</html>
