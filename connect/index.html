@@ -3,17 +3,15 @@
 <title>Redirect</title>
 <p id="status">Looking for the server...</p>
 <script>
-  const TOPIC = "misi-CHANGE-THIS";
+  const URL_API = "https://api.github.com/repos/bymisi/bymisi.github.io/contents/connect/url.txt";
 
   async function redirect() {
     const status = document.getElementById("status");
     try {
-      const reply = await fetch(`https://ntfy.sh/${TOPIC}/raw?poll=1&since=12h`);
-      const urls = (await reply.text())
-        .split(/\s+/)
-        .filter(u => /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(u));
-      if (urls.length) location.replace(urls[urls.length - 1]);
-      else status.textContent = "The server is offline.";
+      const reply = await fetch(URL_API, { headers: { Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
+      const url = reply.ok ? (await reply.text()).trim() : "";
+      if (/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(url)) location.replace(url);
+      else status.textContent = "No server address found.";
     } catch (error) {
       status.textContent = "Could not check the server. Try again later.";
     }
