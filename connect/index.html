@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Redirect</title>
+<p id="status">Looking for the server...</p>
+<script>
+  const TOPIC = "misi-CHANGE-THIS";
+
+  async function redirect() {
+    const status = document.getElementById("status");
+    try {
+      const reply = await fetch(`https://ntfy.sh/${TOPIC}/raw?poll=1&since=12h`);
+      const urls = (await reply.text())
+        .split(/\s+/)
+        .filter(u => /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(u));
+      if (urls.length) location.replace(urls[urls.length - 1]);
+      else status.textContent = "The server is offline.";
+    } catch (error) {
+      status.textContent = "Could not check the server. Try again later.";
+    }
+  }
+
+  redirect();
+</script>
